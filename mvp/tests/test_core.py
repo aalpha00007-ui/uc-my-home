@@ -188,3 +188,26 @@ def test_model_card_shows_it_beats_keyword_rules():
     from core import model
     c = model.card()
     assert c["trained_on"] == 468 and c["cv_accuracy"] > c["rules_accuracy"]
+
+
+# ---------------------------------------------------------------- ask anything (fixed answers, no key)
+
+def test_ask_routes_common_questions_and_passes_gates():
+    from core import ask
+    for s in cases.SCENARIOS:
+        b = s["booking"]
+        p = remedy.plan(b, detect.assess(b))
+        f = remedy.message_facts(b, p)
+        for q in ["When will I get my refund?", "Will I pay a cancellation fee?", "Is the redo free?",
+                  "Can I talk to someone?", "Can I get the same professional?", "paise wapas kab milega",
+                  "Any discount?", "what is this"]:
+            r = ask.answer(q, p, f)
+            assert r.text and all(c["passed"] for c in r.checks), (s["label"], q, r.checks)
+
+
+def test_ask_quotes_the_right_refund_amount():
+    from core import ask
+    b = cases.SCENARIOS[2]["booking"]
+    p = remedy.plan(b, detect.assess(b))
+    r = ask.answer("When do I get my refund?", p, remedy.message_facts(b, p))
+    assert "₹262" in r.text and r.intent == "refund"
