@@ -1,4 +1,8 @@
-"""Repeat Booking Discovery Engine - Urban Company (Streamlit dashboard).  streamlit run app.py"""
+"""Urban Company repeat-booking discovery dashboard.
+
+Start it with:  streamlit run app.py
+Reads the labelled posts in data/ (built by run.py) and shows what they say about booking again within 90 days.
+"""
 import json
 import os
 
@@ -12,86 +16,94 @@ from engine.config import (CODEBOOK, CONTROLLABILITY, NS, PROJECT, RESEARCH_QUES
                            SOURCE_LABELS, THEME_BRANCH)
 
 st.set_page_config(page_title="Repeat Booking Discovery Engine · Urban Company", page_icon="🔎", layout="wide")
-st.markdown("""<style>
-.block-container{padding-top:1.6rem;max-width:1250px}
-.gate{display:inline-block;padding:2px 10px;border-radius:12px;margin:2px 6px 2px 0;font-size:0.85rem;border:1px solid #888}
-.pass{background:#e7f1fb;border-color:#2b6cb0;color:#1a365d}.fail{background:#fdecea;border-color:#b42318;color:#7a1a12}
-.partial{background:#fff4e5;border-color:#b54708;color:#7a3306}
-.quote{border-left:3px solid #2b6cb0;padding:2px 10px;margin:6px 0;color:inherit}
-</style>""", unsafe_allow_html=True)
 
-BLUE, ORANGE, GREY = "#2b6cb0", "#b54708", "#8b949e"
-BRANCH_COLORS = {"Need arises": BLUE, "UC is chosen": "#7aa6d6", "Booking counts": ORANGE, "Other": GREY}
-FIELD_TITLES = {f: spec["q"].split(": ", 1)[-1] for f, spec in CODEBOOK.items()}
-SHORT = {"themes": "reason", "went_wrong": "something went wrong", "need_trigger": "trigger",
-         "planning_mode": "planning", "expectation_after": "expects after", "turn_to_next": "turns to",
-         "outside_app": "outside app", "unmet_need": "unmet need", "category": "category"}
+# Colours used across every chart: blue for "came back" and neutral bars, amber for "lost the repeat".
+UC_BLUE, UC_AMBER, MUTED = "#3b7dd8", "#c2650a", "#94a3b8"
+TREE_COLOURS = {"Need arises": UC_BLUE, "UC is chosen": "#8db4e8", "Booking counts": UC_AMBER, "Other": MUTED}
+QUESTION_OF = {f: spec["q"].split(": ", 1)[-1] for f, spec in CODEBOOK.items()}
+FIELD_NAME = {"themes": "reason", "went_wrong": "something went wrong", "need_trigger": "trigger",
+              "planning_mode": "planning", "expectation_after": "expects after", "turn_to_next": "turns to",
+              "outside_app": "outside app", "unmet_need": "unmet need", "category": "category"}
+
+st.markdown(
+    "<style>"
+    "div.block-container{max-width:1200px;padding-top:2rem}"
+    ".uc-check{display:inline-block;margin:3px 8px 3px 0;padding:3px 11px;border-radius:999px;font-size:.84rem}"
+    ".uc-check.ok{background:#dbeafe;color:#1e3a8a}"
+    ".uc-check.no{background:#fee4e2;color:#7a271a}"
+    ".uc-post{border-left:4px solid #3b7dd8;margin:8px 0;padding:4px 12px}"
+    ".uc-post small{opacity:.75}"
+    "</style>", unsafe_allow_html=True)
 
 st.title(PROJECT["title"])
 st.caption(f"{PROJECT['team']} · {PROJECT['goal']}")
 st.info(PROJECT["disclaimer"], icon="ℹ️")
 
 
-# ------------------------------------------------------------------ data
-def data_stamp():
-    """Changes whenever a file in data/ changes, so new data is never served from cache."""
-    return tuple(sorted((f, os.path.getmtime(os.path.join("data", f)), os.path.getsize(os.path.join("data", f)))
-                        for f in os.listdir("data") if os.path.isfile(os.path.join("data", f))))
+# ================================================================== data
+def data_version():
+    """A fingerprint of every file in data/, so a new run is never hidden behind the cache."""
+    folder = "data"
+    return tuple(sorted((name, os.path.getmtime(os.path.join(folder, name)), os.path.getsize(os.path.join(folder, name)))
+                        for name in os.listdir(folder) if os.path.isfile(os.path.join(folder, name))))
 
 
-@st.cache_data(show_spinner=False)
-def load_all(stamp):
-    rec, coded, log, gset, golden = A.load()
-    df = A.prepare(coded, rec, log.get("corrections"))
-    return rec, df, log, gset, golden
+@st.cache_data(show_spinner="Loading the labelled posts...")
+def read_everything(version):
+    records, coded, run_info, golden_pick, golden_labels = A.load()
+    posts = A.prepare(coded, records, run_info.get("corrections"))
+    return records, posts, run_info, golden_pick, golden_labels
 
 
-rec, df_all, run_log, gset, golden = load_all(data_stamp())
-passed = df_all[df_all["passed"] & df_all["in_scope"]]
-if passed.empty:
-    st.warning("No coded data yet. Run `python run.py all` locally, then commit data/.")
+rec, df_all, run_log, gset, golden = read_everything(data_version())
+usable = df_all[df_all["passed"] & df_all["in_scope"]]
+if usable.empty:
+    st.warning("There are no labelled posts yet. Run `python run.py all` on your laptop and commit the data folder.")
     st.stop()
 
 
-def src_label(s):
-    return SOURCE_LABELS.get(s, s)
+def source_name(code):
+    return SOURCE_LABELS.get(code, code)
 
 
-def bar(df, x, y, title=None, color=BLUE, tooltip=None):
-    if title:
-        st.markdown(f"**{title}**")
-    if df.empty:
-        st.caption("No data in this lens.")
+def ranked_bars(data: pd.DataFrame, value: str, label: str, heading: str | None = None, colour: str = UC_BLUE):
+    """Horizontal bars, biggest first, with every label readable."""
+    if heading:
+        st.markdown(f"**{heading}**")
+    if data.empty:
+        st.caption("Nothing to show with these filters.")
         return
-    ch = alt.Chart(df).mark_bar(color=color).encode(
-        x=alt.X(f"{x}:Q", title=None), y=alt.Y(f"{y}:N", sort="-x", title=None, axis=alt.Axis(labelLimit=340)),
-        tooltip=tooltip or list(df.columns)).properties(height=max(120, 28 * len(df) + 30))
-    st.altair_chart(ch, width="stretch")
+    data = data.sort_values(value, ascending=False)
+    chart = (alt.Chart(data)
+             .mark_bar(color=colour, cornerRadiusEnd=3)
+             .encode(y=alt.Y(f"{label}:N", sort=None, title=None, axis=alt.Axis(labelLimit=320)),
+                     x=alt.X(f"{value}:Q", title=None),
+                     tooltip=[alt.Tooltip(c) for c in data.columns])
+             .properties(height=26 * len(data) + 40))
+    st.altair_chart(chart, width="stretch")
 
 
-def show_quotes(rows, k=3):
-    for r in rows.head(k).itertuples():
-        link = f" · <a href='{r.link}' target='_blank'>{r.record_id}</a>" if getattr(r, "link", "") else \
-            f" · {r.record_id}"
-        st.markdown(f"<div class='quote'>“{r.evidence_quote}”<br><small>{src_label(r.source)} · {r.group}"
-                    f"{link}</small></div>", unsafe_allow_html=True)
+def evidence(posts: pd.DataFrame, k: int = 3):
+    for row in posts.head(k).itertuples():
+        where = f"<a href='{row.link}' target='_blank'>{row.record_id}</a>" if getattr(row, "link", "") else row.record_id
+        st.markdown(f"<div class='uc-post'>“{row.evidence_quote}”<br>"
+                    f"<small>{source_name(row.source)} · {row.group} · {where}</small></div>", unsafe_allow_html=True)
 
 
-# ------------------------------------------------------------------ sidebar lens
+# ================================================================== filters
 with st.sidebar:
-    st.header("Lens")
+    st.header("Filter the posts")
     lens = st.radio("Posts included", ["All relevant feedback", "Customers only",
                                        "Core repeat evidence", "Nothing went wrong"],
-                    help="Core repeat evidence = customer posts that state a return decision, "
-                         "where they went instead, or a reason tied to booking again. "
-                         "'Nothing went wrong' keeps posts where the booking went fine — the "
-                         "silent-churn case the brief cares most about.")
-    srcs = sorted(passed["source"].unique(), key=lambda s: -len(passed[passed["source"] == s]))
-    pick_src = st.multiselect("Sources", srcs, default=srcs, format_func=src_label)
-    cats = [c for c in CODEBOOK["category"]["values"] if c in set(passed["category"])]
+                    help="Core repeat evidence: customer posts that say whether they booked again, where they went "
+                         "instead, or a reason tied to booking again. Nothing went wrong: posts where the booking "
+                         "itself was fine, the quiet churn the brief cares most about.")
+    by_size = sorted(usable["source"].unique(), key=lambda s: -(usable["source"] == s).sum())
+    pick_src = st.multiselect("Sources", by_size, default=by_size, format_func=source_name)
+    cats = [c for c in CODEBOOK["category"]["values"] if c in set(usable["category"])]
     pick_cat = st.multiselect("Service category", cats, default=cats)
 
-df = passed[passed["source"].isin(pick_src) & passed["category"].isin(pick_cat)]
+df = usable[usable["source"].isin(pick_src) & usable["category"].isin(pick_cat)]
 if lens == "Customers only":
     df = df[df["speaker"] == "Customer"]
 elif lens == "Core repeat evidence":
@@ -99,297 +111,294 @@ elif lens == "Core repeat evidence":
 elif lens == "Nothing went wrong":
     df = df[df["nothing_wrong"]]
 
-m = st.columns(5)
-m[0].metric("Records collected", f"{len(rec):,}")
-m[1].metric("Home-service candidates", f"{(rec['status'] == 'Candidate').sum():,}")
-m[2].metric("AI-coded (passed gates)", f"{df_all['passed'].sum():,}")
-m[3].metric("Core repeat evidence", f"{(df_all['passed'] & df_all['core']).sum():,}")
-m[4].metric("In current lens", f"{len(df):,}")
+top = st.columns(5)
+top[0].metric("Posts collected", f"{len(rec):,}")
+top[1].metric("Home-service candidates", f"{(rec['status'] == 'Candidate').sum():,}")
+top[2].metric("Labelled by AI and checked", f"{df_all['passed'].sum():,}")
+top[3].metric("Core repeat evidence", f"{(df_all['passed'] & df_all['core']).sum():,}")
+top[4].metric("Shown with these filters", f"{len(df):,}")
 
-tabs = st.tabs(["Opportunity areas", "Research questions", "Returners vs lost", "Segments",
-                "Ask the engine", "Evidence explorer", "Quality & evals", "How it works"])
+t_act, t_rq, t_cmp, t_seg, t_ask, t_browse, t_quality, t_method = st.tabs(
+    ["Where to act", "Research questions", "Came back vs lost", "Segments", "Ask the data", "Browse posts",
+     "Quality checks", "Method"])
 
-# ------------------------------------------------------------------ opportunities
-with tabs[0]:
+# ================================================================== where to act
+with t_act:
     st.subheader("Which unmet needs could move the 90-day repeat rate the most?")
-    st.caption("Score = reach (how often the need appears) × closeness to a lost repeat (share of mentions from "
-               "customers who won't book again, stopped, or went elsewhere) × nothing-went-wrong weight (share of "
-               "mentions where the booking itself went fine) × controllability (can a customer-side product change "
-               "act on it). Adjust the weights to test robustness.")
-    c1, c2, c3 = st.columns(3)
-    w_reach = c1.slider("Weight: reach", 0.0, 2.0, 1.0, 0.25)
-    w_lost = c2.slider("Weight: closeness to lost repeat", 0.0, 2.0, 1.0, 0.25)
-    w_nww = c3.slider("Weight: nothing went wrong", 0.0, 2.0, 0.5, 0.25)
-    with st.expander("Controllability assumptions (PM judgement)"):
-        control = {k: st.slider(k, 0.0, 1.0, float(v), 0.1, key=f"ctl_{k}") for k, v in CONTROLLABILITY.items()}
+    st.caption("Each need gets a score from four parts multiplied together: how often it comes up, how often it comes "
+               "from customers who lost the repeat, how often the booking itself went fine, and how much a "
+               "customer-side product change could fix it. Move the sliders to see whether the ranking holds.")
+    s1, s2, s3 = st.columns(3)
+    w_reach = s1.slider("Reach", 0.0, 2.0, 1.0, 0.25)
+    w_lost = s2.slider("Link to a lost repeat", 0.0, 2.0, 1.0, 0.25)
+    w_nww = s3.slider("Nothing went wrong", 0.0, 2.0, 0.5, 0.25)
+    with st.expander("How much could a product change fix each need? (my judgement, editable)"):
+        control = {need: st.slider(need, 0.0, 1.0, float(v), 0.1, key=f"fix_{need}")
+                   for need, v in CONTROLLABILITY.items()}
     opp = A.opportunity(df, w_reach, w_lost, w_nww, control)
     if opp.empty:
-        st.caption("No needs in this lens.")
+        st.caption("No unmet needs with these filters.")
     else:
-        table = pd.DataFrame({"Need": opp["need"], "Score index": opp["score"].round(0).astype(int),
-                              "Mentions": opp["mentions"], "% lost the repeat": opp["lost_share"].round(0).astype(int),
-                              "% nothing went wrong": opp["nothing_wrong_share"].round(0).astype(int),
-                              "% came back": opp["returned_share"].round(0).astype(int),
-                              "Top category": opp["top_category"]})
-        bar(table[["Need", "Score index"]], "Score index", "Need")
-        st.dataframe(table, hide_index=True, width="stretch")
-        for r in opp.head(6).itertuples():
-            flag = " · small sample" if r.mentions < 10 else ""
-            with st.expander(f"{r.need} — {r.mentions} mentions, {r.lost_share:.0f}% lost the repeat{flag}"):
-                a, b = st.columns(2)
-                a.markdown("**Most common category**")
-                a.write(r.top_category)
-                b.markdown("**Came back / nothing went wrong**")
-                b.write(f"{r.returned_share:.0f}% came back · {r.nothing_wrong_share:.0f}% nothing went wrong · "
-                        f"controllability {r.controllability:.1f}")
-                show_quotes(A.examples(df, "unmet_need", r.need))
+        ranking = pd.DataFrame({
+            "Unmet need": opp["need"], "Score (top = 100)": opp["score"].round(0).astype(int),
+            "Posts": opp["mentions"], "Lost the repeat %": opp["lost_share"].round(0).astype(int),
+            "Nothing went wrong %": opp["nothing_wrong_share"].round(0).astype(int),
+            "Came back %": opp["returned_share"].round(0).astype(int), "Most common category": opp["top_category"]})
+        ranked_bars(ranking[["Unmet need", "Score (top = 100)"]], "Score (top = 100)", "Unmet need")
+        st.dataframe(ranking, hide_index=True, width="stretch")
+        for row in opp.head(6).itertuples():
+            thin = " · fewer than 10 posts" if row.mentions < 10 else ""
+            with st.expander(f"{row.need}: {row.mentions} posts, {row.lost_share:.0f}% lost the repeat{thin}"):
+                left, right = st.columns(2)
+                left.markdown(f"**Most common category:** {row.top_category}")
+                right.markdown(f"**Came back:** {row.returned_share:.0f}% · **nothing went wrong:** "
+                               f"{row.nothing_wrong_share:.0f}% · **fixability:** {row.controllability:.1f}")
+                evidence(A.examples(df, "unmet_need", row.need))
 
     st.subheader("Where on the repeat-booking tree do the reasons sit?")
-    st.caption("A repeat needs three things: a need arises → Urban Company is chosen → the booking counts (done, "
-               "not cancelled, not a redo). Each reason a customer gives sits on one branch.")
-    th = A.label_shares(df, "themes")
-    if not th.empty:
-        th["Branch"] = th["label"].map(lambda t: THEME_BRANCH.get(t, "Other"))
-        th = th.rename(columns={"label": "Reason", "share": "% of posts", "count": "Posts"})
-        th["% of posts"] = th["% of posts"].round(1)
-        ch = alt.Chart(th).mark_bar().encode(
-            x=alt.X("% of posts:Q", title=None),
-            y=alt.Y("Reason:N", sort="-x", title=None, axis=alt.Axis(labelLimit=340)),
-            color=alt.Color("Branch:N", scale=alt.Scale(domain=list(BRANCH_COLORS), range=list(BRANCH_COLORS.values())),
-                            legend=alt.Legend(orient="top", title=None)),
-            tooltip=["Reason", "Branch", "Posts", "% of posts"]).properties(height=max(120, 28 * len(th) + 60))
-        st.altair_chart(ch, width="stretch")
+    st.caption("Booking again takes three things in a row: a need comes up, the customer picks Urban Company, and "
+               "the booking counts (done, not cancelled, not a redo). Every reason sits on one of these branches.")
+    reasons = A.label_shares(df, "themes")
+    if not reasons.empty:
+        reasons = pd.DataFrame({"Reason": reasons["label"], "Share of posts %": reasons["share"].round(1),
+                                "Posts": reasons["count"],
+                                "Branch": reasons["label"].map(lambda t: THEME_BRANCH.get(t, "Other"))})
+        tree = (alt.Chart(reasons).mark_bar(cornerRadiusEnd=3)
+                .encode(y=alt.Y("Reason:N", sort="-x", title=None, axis=alt.Axis(labelLimit=320)),
+                        x=alt.X("Share of posts %:Q", title=None),
+                        color=alt.Color("Branch:N", title=None, legend=alt.Legend(orient="top"),
+                                        scale=alt.Scale(domain=list(TREE_COLOURS), range=list(TREE_COLOURS.values()))),
+                        tooltip=["Reason", "Branch", "Posts", "Share of posts %"])
+                .properties(height=26 * len(reasons) + 70))
+        st.altair_chart(tree, width="stretch")
 
-# ------------------------------------------------------------------ questions
-with tabs[1]:
-    st.caption("Share = % of posts in this lens carrying that label. One post can carry several labels for list "
-               "fields. 'Not stated' is excluded from charts but counted in the base.")
+# ================================================================== research questions
+with t_rq:
+    st.caption("Each bar is the share of posts (with these filters) that carry the label. A post can carry more than "
+               "one label on list questions. Posts that don't say are left out of the bars but stay in the base.")
     for code, question, fields in RESEARCH_QUESTIONS:
         st.subheader(f"{code}: {question}")
         if not fields:
-            st.caption("See the **Returners vs lost** tab." if code == "Q6" else "See the **Segments** tab.")
+            st.caption("Answered in the **Came back vs lost** tab." if code == "Q6" else
+                       "Answered in the **Segments** tab.")
             continue
-        cols = st.columns(len(fields))
-        for col, f in zip(cols, fields):
-            with col:
-                sh = A.label_shares(df, f)
-                d = pd.DataFrame({"Label": sh["label"], "% of posts": sh["share"].round(1), "n": sh["count"]}) \
-                    if not sh.empty else pd.DataFrame(columns=["Label", "% of posts", "n"])
-                bar(d, "% of posts", "Label", FIELD_TITLES[f])
-                if not sh.empty:
-                    with st.expander("Example quotes"):
-                        for lab in sh["label"].head(4):
+        for column, field in zip(st.columns(len(fields)), fields):
+            with column:
+                shares = A.label_shares(df, field)
+                table = pd.DataFrame({"Label": shares["label"], "Share of posts %": shares["share"].round(1),
+                                      "Posts": shares["count"]}) if not shares.empty else pd.DataFrame()
+                ranked_bars(table, "Share of posts %", "Label", QUESTION_OF[field])
+                if not shares.empty:
+                    with st.expander("In their words"):
+                        for lab in shares["label"].head(4):
                             st.markdown(f"**{lab}**")
-                            show_quotes(A.examples(df, f, lab), k=2)
+                            evidence(A.examples(df, field, lab), k=2)
 
-# ------------------------------------------------------------------ compare
-with tabs[2]:
-    cmp, n_lost, n_ret = A.compare_groups(df)
+# ================================================================== came back vs lost
+with t_cmp:
+    gaps, n_lost, n_back = A.compare_groups(df)
     st.subheader("What separates customers who lost the repeat from customers who came back?")
-    st.caption(f"Lost the repeat = won't book again, stopped using, or went to someone else (n={n_lost}). Came back = "
-               f"booked again or says they will (n={n_ret}). Difference = percentage-point gap in how often each "
-               "label appears. Small groups are flagged.")
-    if cmp.empty or n_lost < 5 or n_ret < 5:
-        st.caption("Not enough posts in both groups in this lens to compare.")
+    st.caption(f"Lost the repeat: won't book again, stopped, or went to someone else ({n_lost} posts). Came back: "
+               f"booked again or say they will ({n_back} posts). Each bar is the gap, in percentage points, between "
+               "how often a label shows up in the two groups.")
+    if gaps.empty or n_lost < 5 or n_back < 5:
+        st.caption("Too few posts in one of the groups to compare with these filters.")
     else:
-        d = cmp.copy()
-        d["Label"] = d.apply(lambda r: f"{SHORT.get(r['field'], r['field'])}: {r['label']}", axis=1)
-        d = d.rename(columns={"gap": "difference_pts", "lost_pct": "lost_share", "returned_pct": "came_back_share",
-                              "small": "low_sample"})
-        top = d.head(20)
-        ch = alt.Chart(top).mark_bar().encode(
-            x=alt.X("difference_pts:Q", title="Lost minus came back (pct points)"),
-            y=alt.Y("Label:N", sort="-x", title=None, axis=alt.Axis(labelLimit=340)),
-            color=alt.condition(alt.datum.difference_pts > 0, alt.value(ORANGE), alt.value(BLUE)),
-            tooltip=["Label", "lost_share", "came_back_share", "n", "low_sample"]).properties(height=28 * len(top) + 50)
-        st.altair_chart(ch, width="stretch")
-        st.caption("Orange = more common among customers who lost the repeat; blue = more common among those who "
-                   "came back.")
-        st.dataframe(d.drop(columns=["field", "label"]).round(1), hide_index=True, width="stretch")
+        gaps = gaps.assign(Label=gaps.apply(lambda r: f"{FIELD_NAME.get(r['field'], r['field'])}: {r['label']}",
+                                            axis=1))
+        gaps = gaps.rename(columns={"gap": "Gap (pts)", "lost_pct": "Lost %", "returned_pct": "Came back %",
+                                    "small": "Under 8 posts"})
+        shown = gaps.head(20)
+        diverging = (alt.Chart(shown).mark_bar(cornerRadiusEnd=3)
+                     .encode(y=alt.Y("Label:N", sort="-x", title=None, axis=alt.Axis(labelLimit=320)),
+                             x=alt.X("Gap (pts):Q", title="Lost minus came back (percentage points)"),
+                             color=alt.condition("datum['Gap (pts)'] > 0", alt.value(UC_AMBER), alt.value(UC_BLUE)),
+                             tooltip=["Label", "Lost %", "Came back %", "n", "Under 8 posts"])
+                     .properties(height=26 * len(shown) + 60))
+        st.altair_chart(diverging, width="stretch")
+        st.caption("Amber: more common among customers who lost the repeat. Blue: more common among those who came "
+                   "back.")
+        st.dataframe(gaps.drop(columns=["field", "label"]).round(1), hide_index=True, width="stretch")
 
-# ------------------------------------------------------------------ segments
-with tabs[3]:
-    st.caption("Only explicitly stated attributes are used; most posts don't state them, so groups are small.")
-    seg_opts = {"Service category": "category", "City tier": "city_tier", "City": "city_norm",
-                "Household": "household", "How they found Urban Company": "found_via", "Source": "source"}
-    for name, seg in seg_opts.items():
-        st.subheader(name)
-        tab = A.segment_table(df, seg)
-        if tab.empty:
-            st.caption("Not enough explicit evidence.")
+# ================================================================== segments
+with t_seg:
+    st.caption("Only what a post says outright is used, and most posts don't say, so many groups are small.")
+    for heading, column in {"Service category": "category", "City tier": "city_tier", "City": "city_norm",
+                            "Household": "household", "How they found Urban Company": "found_via",
+                            "Source": "source"}.items():
+        st.subheader(heading)
+        groups = A.segment_table(df, column)
+        if groups.empty:
+            st.caption("Too few posts say this.")
             continue
-        if seg == "source":
-            tab["segment"] = tab["segment"].map(src_label)
+        names = groups["segment"].map(source_name) if column == "source" else groups["segment"]
         st.dataframe(pd.DataFrame({
-            "Group": tab["segment"], "n": tab["posts"], "Came back": tab["returned"], "Lost the repeat": tab["lost"],
-            "% something went wrong": tab["something_went_wrong"].round(0), "Top reason": tab["top_reason"],
-            "Top unmet need": tab["top_need"], "Small sample": tab["posts"].map(lambda n: "yes" if n < 10 else "")}),
-            hide_index=True, width="stretch")
+            heading: names, "Posts": groups["posts"], "Came back": groups["returned"],
+            "Lost the repeat": groups["lost"], "Something went wrong %": groups["something_went_wrong"].round(0),
+            "Top reason": groups["top_reason"], "Top unmet need": groups["top_need"],
+            "Under 10 posts": groups["posts"].lt(10)}), hide_index=True, width="stretch")
 
-# ------------------------------------------------------------------ ask
-with tabs[4]:
-    st.subheader("Ask a research question")
-    st.caption("Answers are generated only from matching posts, and pass four visible gates: scope (customer "
-               "behaviour only), enough evidence, every claim cited with an exact quote, and numbers computed in "
-               "code. If a gate fails you get the evidence, not an AI guess.")
-    examples = ["Why do customers go to a local technician instead of rebooking?",
+# ================================================================== ask the data
+with t_ask:
+    st.subheader("Ask the data a question")
+    st.caption("The answer only uses posts that match your question and your filters. Before it's shown it has to "
+               "pass four checks: the question is about customer behaviour, there are enough posts, each point quotes "
+               "a post word for word, and every number is counted by code. If a check fails, you see the posts "
+               "instead of a guess.")
+    starters = ["Why do customers go to a local technician instead of rebooking?",
                 "What do customers expect after the service is complete?",
                 "Why do happy customers still not book again?",
                 "Why do customers keep the professional's number and book directly?",
                 "What makes customers stop after one AC service?",
                 "What happens when a professional cancels at the last minute?"]
-    ex = st.selectbox("Try an example or write your own", [""] + examples)
-    q = st.text_input("Question", value=ex, max_chars=300)
-    if st.button("Ask", type="primary") and q.strip():
+    starter = st.selectbox("Pick an example (optional)", ["—"] + starters)
+    question = st.text_input("Your question", value="" if starter == "—" else starter, max_chars=300)
+    if st.button("Get answer", type="primary") and question.strip():
         @st.cache_resource
-        def _retriever(ids):
+        def index_for(ids):
             return K.Retriever(df.set_index("record_id").loc[list(ids)].reset_index())
-        retr = _retriever(tuple(df["record_id"]))
+        index = index_for(tuple(df["record_id"]))
         try:
             from engine.llm import Gemini
             llm = Gemini(rpm=30)
         except Exception:
             llm = None
-        with st.spinner("Retrieving evidence and checking the answer…"):
-            res = K.answer(q, df, retr, llm)
-        st.markdown(" ".join(f"<span class='gate {'pass' if ok else 'fail'}'>{name}: {'pass' if ok else 'fail'} — "
-                             f"{note}</span>" for name, ok, note in res["gates"]), unsafe_allow_html=True)
-        stx = res["stats"]
-        if stx and stx.get("matching_posts"):
-            n = stx["matching_posts"]
-            (st.warning if n < 10 else st.info)(
-                f"{n} matching posts: {stx['returned']} came back, {stx['lost']} lost the repeat, "
-                f"{stx['nothing_wrong']} where nothing went wrong.", icon="📊")
-        if res["claims"]:
-            text_by = df.set_index("record_id")
-            for c in res["claims"]:
-                src = src_label(text_by.loc[c["record_id"], "source"]) if c["record_id"] in text_by.index else ""
-                st.markdown(f"- {c['claim']}")
-                st.caption(f"   ↳ {c['record_id']} · {src}: “{c['quote']}”")
+        with st.spinner("Finding matching posts and checking the answer..."):
+            result = K.answer(question, df, index, llm)
+        st.markdown("".join(f"<span class='uc-check {'ok' if ok else 'no'}'>{'✓' if ok else '✗'} {name}: {note}</span>"
+                            for name, ok, note in result["gates"]), unsafe_allow_html=True)
+        counts = result["stats"]
+        if counts and counts.get("matching_posts"):
+            box = st.warning if counts["matching_posts"] < 10 else st.info
+            box(f"{counts['matching_posts']} matching posts · {counts['returned']} came back · {counts['lost']} lost "
+                f"the repeat · {counts['nothing_wrong']} where nothing went wrong.")
+        if result["claims"]:
+            by_id = df.set_index("record_id")
+            st.markdown("**What the posts say**")
+            for c in result["claims"]:
+                where = source_name(by_id.loc[c["record_id"], "source"]) if c["record_id"] in by_id.index else ""
+                st.markdown(f"- {c['claim']}<div class='uc-post'>“{c['quote']}”<br><small>{where} · {c['record_id']}"
+                            f"</small></div>", unsafe_allow_html=True)
         else:
-            st.warning("No answer passed every gate, so here is the evidence instead of an AI guess.")
-        if stx:
-            with st.expander("Code-computed counts for the matched posts"):
-                st.json(stx)
-        if len(res["evidence"]):
-            with st.expander(f"Matched evidence ({len(res['evidence'])} posts)", expanded=not res["claims"]):
-                for r in res["evidence"].head(12).itertuples():
-                    link = f" · [open]({r.link})" if getattr(r, "link", "") else ""
-                    st.markdown(f"**{r.record_id}** · {src_label(r.source)} · {r.group}{link}  \n{r.text[:400]}")
+            st.warning("No answer passed every check, so here are the matching posts instead.")
+        if counts:
+            with st.expander("Counts behind the answer (from code)"):
+                st.json(counts)
+        if len(result["evidence"]):
+            with st.expander(f"Matching posts ({len(result['evidence'])})", expanded=not result["claims"]):
+                for row in result["evidence"].head(12).itertuples():
+                    link = f" · [open]({row.link})" if getattr(row, "link", "") else ""
+                    st.markdown(f"**{row.record_id}** · {source_name(row.source)} · {row.group}{link}  \n"
+                                f"{str(row.text)[:400]}")
 
-# ------------------------------------------------------------------ explorer
-with tabs[5]:
-    c1, c2, c3 = st.columns(3)
-    g_pick = c1.multiselect("Outcome", ["Returned", "Lost the repeat", "Unclear"])
-    t_pick = c2.multiselect("Reason", list(CODEBOOK["themes"]["values"]))
-    n_pick = c3.multiselect("Unmet need", list(CODEBOOK["unmet_need"]["values"]))
-    text = st.text_input("Search text")
-    ev = df
-    if g_pick:
-        ev = ev[ev["group"].isin(g_pick)]
-    if t_pick:
-        ev = ev[ev["theme_list"].map(lambda t: bool(set(t) & set(t_pick)))]
-    if n_pick:
-        ev = ev[ev["unmet_need"].isin(n_pick)]
-    if text:
-        ev = ev[ev["text"].str.contains(text, case=False, na=False, regex=False)]
-    st.caption(f"{len(ev)} posts")
-    fields = ["category", "return_status", "went_wrong", "themes", "need_trigger", "planning_mode",
+# ================================================================== browse posts
+with t_browse:
+    f1, f2, f3 = st.columns(3)
+    want_group = f1.multiselect("Outcome", ["Returned", "Lost the repeat", "Unclear"])
+    want_reason = f2.multiselect("Reason", list(CODEBOOK["themes"]["values"]))
+    want_need = f3.multiselect("Unmet need", list(CODEBOOK["unmet_need"]["values"]))
+    words = st.text_input("Contains the words")
+    found = df
+    if want_group:
+        found = found[found["group"].isin(want_group)]
+    if want_reason:
+        found = found[found["theme_list"].map(lambda t: bool(set(t) & set(want_reason)))]
+    if want_need:
+        found = found[found["unmet_need"].isin(want_need)]
+    if words:
+        found = found[found["text"].str.contains(words, case=False, na=False, regex=False)]
+    st.caption(f"{len(found)} posts · first 150 shown")
+    labels = ["category", "return_status", "went_wrong", "themes", "need_trigger", "planning_mode",
               "expectation_after", "turn_to_next", "outside_app", "unmet_need", "household", "found_via"]
-    for r in ev.head(150).itertuples():
-        with st.expander(f"{r.record_id} · {src_label(r.source)} · {r.group} · {r.primary_theme}"):
-            st.write(str(r.text)[:1500])
-            st.caption(f"AI quote: “{r.evidence_quote}”")
-            st.json({f: getattr(r, f) for f in fields if hasattr(r, f)}, expanded=False)
-            if getattr(r, "link", ""):
-                st.markdown(f"[Open original]({r.link})")
-    st.download_button("Download these posts (CSV)", ev.drop(columns=["theme_list", "outside_list"]).to_csv(index=False),
-                       "uc_evidence.csv", "text/csv")
+    for row in found.head(150).itertuples():
+        with st.expander(f"{source_name(row.source)} · {row.group} · {row.primary_theme} · {row.record_id}"):
+            st.write(str(row.text)[:1500])
+            st.caption(f"Quote the AI relied on: “{row.evidence_quote}”")
+            st.dataframe(pd.DataFrame({"Label": labels, "Value": [str(getattr(row, f, "")) for f in labels]}),
+                         hide_index=True, width="stretch")
+            if getattr(row, "link", ""):
+                st.markdown(f"[See the original post]({row.link})")
+    st.download_button("Download these posts (CSV)",
+                       found.drop(columns=["theme_list", "outside_list"]).to_csv(index=False),
+                       "uc_posts.csv", "text/csv")
 
-# ------------------------------------------------------------------ quality
-with tabs[6]:
-    st.subheader("Gate results on every AI output")
-    gc = df_all["gate_status"].value_counts()
-    c = st.columns(4)
-    c[0].metric("Passed first try", int(gc.get("passed_first", 0)))
-    c[1].metric("Passed after one retry", int(gc.get("passed_retry", 0)))
-    c[2].metric("Rejected (excluded)", int(gc.get("rejected", 0)))
-    models = run_log.get("models", {})
-    c[3].metric("Models used", ", ".join(sorted({str(v) for v in models.values()})) or "–")
-    st.caption("Gates: allowed values only · quote must exist word-for-word in the post · labels must not "
-               "contradict each other. One retry, then reject.")
+# ================================================================== quality checks
+with t_quality:
+    st.subheader("Checks on every AI label")
+    status = df_all["gate_status"].value_counts()
+    q = st.columns(4)
+    q[0].metric("Passed on the first try", int(status.get("passed_first", 0)))
+    q[1].metric("Passed after a retry", int(status.get("passed_retry", 0)))
+    q[2].metric("Rejected and left out", int(status.get("rejected", 0)))
+    q[3].metric("Model", ", ".join(sorted({str(v) for v in run_log.get("models", {}).values()})) or "–")
+    st.caption("A label is kept only if it uses an allowed value, its quote appears word for word in the post, and "
+               "its labels don't contradict each other. A failed label gets one retry and is then dropped.")
     if run_log.get("corrections"):
-        with st.expander(f"Researcher corrections to AI labels ({len(run_log['corrections'])})"):
+        with st.expander(f"My corrections to AI labels ({len(run_log['corrections'])})"):
             st.dataframe(pd.DataFrame(run_log["corrections"]), hide_index=True, width="stretch")
-    rej = df_all[df_all["gate_status"] == "rejected"]
-    if len(rej):
-        with st.expander("Rejected outputs and why"):
-            for r in rej.head(50).itertuples():
-                st.write(r.record_id, r.gate_fails)
-    st.subheader("Golden set: hand labels vs AI")
-    gf = pd.DataFrame()
+    dropped = df_all[df_all["gate_status"] == "rejected"]
+    if len(dropped):
+        with st.expander(f"Dropped labels and the reason ({len(dropped)})"):
+            st.dataframe(dropped[["record_id", "source", "gate_fails"]].assign(source=lambda d: d["source"].map(source_name)),
+                         hide_index=True, width="stretch")
+    st.subheader("Golden set: my hand labels against the AI")
+    agree = pd.DataFrame()
     if golden is not None and len(golden):
-        gf, gr = A.golden_score(golden, df_all)
-    if not gf.empty:
-        st.metric("Field-level agreement", f"{gf['agreement'].mean():.0f}%",
-                  help="Share of (post, field) pairs where AI matched the human label.")
-        st.dataframe(gf.round(2), hide_index=True)
-        for r in gr:
-            if r["disagreements"]:
-                with st.expander(f"{r['record_id']} · {src_label(r['source'])} · "
-                                 f"{len(r['disagreements'])} disagreement(s)"):
-                    st.json(r["disagreements"])
+        agree, per_post = A.golden_score(golden, df_all)
+    if not agree.empty:
+        st.metric("Agreement across fields", f"{agree['agreement'].mean():.0f}%",
+                  help="Share of (post, field) pairs where the AI label matched mine.")
+        st.dataframe(agree.round(2), hide_index=True)
+        for item in per_post:
+            if item["disagreements"]:
+                with st.expander(f"{item['record_id']} · {source_name(item['source'])} · "
+                                 f"{len(item['disagreements'])} difference(s)"):
+                    st.table(pd.DataFrame(item["disagreements"]))
     else:
         n = len(gset) if gset is not None else 0
-        st.caption(f"Golden-set report not generated yet: {n} posts were picked blind and stratified by source, and "
-                   "are waiting for the researcher's hand labels (data/golden_labels.xlsx).")
+        st.caption(f"{n} posts were picked at random across sources and are waiting for my hand labels "
+                   "(data/golden_labels.xlsx). Agreement and Cohen's kappa per field appear here once they're in.")
         if os.path.exists("data/golden_set_to_label.xlsx"):
             with open("data/golden_set_to_label.xlsx", "rb") as fh:
-                st.download_button("Download the golden-set template (.xlsx)", fh.read(), "golden_set_to_label.xlsx")
+                st.download_button("Download the labelling sheet (.xlsx)", fh.read(), "golden_set_to_label.xlsx")
     if os.path.exists("data/seed/freetext_mapping.json"):
-        with st.expander("Audit: how the n8n run's free-text answers were grouped into codebook values"):
-            mp = json.load(open("data/seed/freetext_mapping.json", encoding="utf-8"))
-            fld = st.selectbox("Field", list(mp))
-            st.dataframe(pd.DataFrame(list(mp[fld].items()), columns=["n8n answer", "codebook value"]),
+        with st.expander("How the first n8n run's free-text answers were mapped to the codebook"):
+            mapping = json.load(open("data/seed/freetext_mapping.json", encoding="utf-8"))
+            which = st.selectbox("Field", list(mapping))
+            st.dataframe(pd.DataFrame(list(mapping[which].items()), columns=["n8n answer", "codebook value"]),
                          hide_index=True, width="stretch")
-    with st.expander("Classification run log"):
+    with st.expander("Run log"):
         st.json(run_log)
 
-# ------------------------------------------------------------------ how
-with tabs[7]:
+# ================================================================== method
+with t_method:
     seed = run_log.get("seed", {})
-    st.markdown(f"""
-**Pipeline** (code: `run.py`)
-
-1. **Collect** public feedback: Play Store and App Store reviews of the Urban Company app, Reddit threads (found
-   through Google), Google Search results (review and complaint sites, Quora, blogs) and YouTube comments on Urban
-   Company videos. India only. Authors are stored only as one-way hashes; phone numbers and e-mails are masked.
-2. **Prefilter** (code, no AI): dedupe, drop posts under 25 characters or older than 365 days, exclude InstaHelp
-   and posts about other countries, keep posts about home or beauty services.
-3. **AI coding** (Gemini, temperature 0): every candidate post is labelled against a {len(CODEBOOK)}-field codebook
-   mapped to the brief's questions: return status, something went wrong, reasons, need trigger, planning,
-   expectation after the job, who they turn to next, what they do outside the app, unmet need, household, how they
-   found UC — plus a word-for-word evidence quote.
-4. **Quality gates on every output**: allowed values only, an exact supporting quote from the post, and logical
-   consistency. Failures get one retry, then are rejected and excluded.
-5. **Analysis in code**: label shares, returners vs lost comparison, segment splits, the repeat-booking tree and an
-   opportunity score per unmet need. No number is produced by the LLM.
-6. **Validation**: a blind, source-stratified golden set of 20 posts hand-labelled by the researcher; agreement
-   and kappa per field are reported in *Quality & evals*.
-7. **Ask the engine**: grounded Q&A with four visible gates and safe fallbacks.
-
-**Metric**: {PROJECT['metric']}
-
-**Limits**: public feedback over-represents complaints and very happy customers, and silent churners rarely post;
-household, city and how they found UC are rarely stated; post dates are not booking dates, so this cannot measure
-the 90-day repeat rate itself — it ranks where to look, which interviews and booking data then validate.
-{seed.get('sample_note', '')}
-""")
-    st.subheader("Collection funnel by source")
-    fun = (rec.assign(source=rec["source"].map(src_label)).groupby(["source", "status"]).size()
-           .unstack(fill_value=0))
-    fun.insert(0, "collected", fun.sum(axis=1))
-    coded_by = df_all.assign(source=df_all["source"].map(src_label)).groupby("source").agg(
-        coded=("record_id", "size"), passed_gates=("passed", "sum"), core=("core", "sum"))
-    st.dataframe(fun.join(coded_by).fillna(0).astype(int).sort_values("collected", ascending=False),
-                 width="stretch")
+    steps = pd.DataFrame([
+        ("Collect", "Code", "Play Store and App Store reviews of the Urban Company app, Reddit threads found through "
+                            "Google, Google results (review and complaint sites, Quora, blogs) and YouTube comments. "
+                            "India only. Authors kept only as one-way hashes; phone numbers and e-mails masked."),
+        ("Filter", "Code", "Remove duplicates, posts under 25 characters or older than 365 days, InstaHelp and other "
+                           "countries; keep posts about home and beauty services."),
+        ("Label", "Gemini, temperature 0", f"Each post is labelled with a {len(CODEBOOK)}-field codebook built from "
+                                           "the brief's questions, plus a word-for-word quote that supports it."),
+        ("Check", "Code", "Allowed values only, the quote must be in the post, labels must agree with each other. One "
+                          "retry, then the label is dropped."),
+        ("Analyse", "Code", "Shares, came back vs lost, segments, the repeat-booking tree and the need score. The AI "
+                            "produces no numbers."),
+        ("Validate", "Me", "20 posts picked at random across sources, labelled by hand and compared with the AI."),
+        ("Ask", "Gemini + code", "Questions answered only from matching posts, behind four visible checks."),
+    ], columns=["Step", "Done by", "What happens"])
+    st.subheader("How the engine works")
+    st.dataframe(steps, hide_index=True, width="stretch")
+    st.markdown(f"**The metric.** {PROJECT['metric']}")
+    st.markdown("**What it can't do.** Public posts lean towards complaints and very happy customers, and people who "
+                "quietly stop rarely post. Household, city and how they found Urban Company are seldom stated. A post's "
+                "date isn't a booking date, so the engine can't measure the 90-day repeat rate itself: it shows where "
+                "to look, and interviews and booking data confirm it. " + seed.get("sample_note", ""))
+    st.subheader("Posts at each step, by source")
+    flow = (rec.assign(source=rec["source"].map(source_name)).groupby(["source", "status"]).size()
+            .unstack(fill_value=0))
+    flow.insert(0, "collected", flow.sum(axis=1))
+    labelled = df_all.assign(source=df_all["source"].map(source_name)).groupby("source").agg(
+        labelled=("record_id", "size"), kept=("passed", "sum"), core=("core", "sum"))
+    st.dataframe(flow.join(labelled).fillna(0).astype(int).sort_values("collected", ascending=False), width="stretch")

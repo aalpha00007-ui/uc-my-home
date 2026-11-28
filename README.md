@@ -3,7 +3,8 @@
 A discovery engine built on public customer feedback. It looks at why Urban Company customers do or don't book another service within 90 days of a completed booking.
 
 - **`run.py`** is the pipeline. It collects posts, filters them in code, has Gemini label them, and checks every label with quality gates.
-- **`app.py`** is the Streamlit dashboard. Its tabs are Opportunity areas, Research questions, Returners vs lost, Segments, Ask the engine, Evidence explorer, Quality & evals and How it works.
+- **`app.py`** is the Streamlit dashboard. Its tabs are Where to act, Research questions, Came back vs lost, Segments, Ask the data, Browse posts, Quality checks and Method.
+- **`mvp/`** is the Make it right prototype built from these findings (see `mvp/README.md`).
 
 The `data/` folder ships with the n8n run from 24 Nov 2026 already imported: 4,503 posts, with 892 of them coded by Gemini and re-checked by the code gates. The dashboard therefore works straight away, and every new `run.py` run adds to that data.
 
@@ -24,7 +25,7 @@ Copy `.env.example` to `.env` and fill it in:
 
 | Key | Used for | Where to get it |
 |---|---|---|
-| `GEMINI_API_KEY` | AI labelling + Ask the engine | aistudio.google.com → Get API key |
+| `GEMINI_API_KEY` | AI labelling + Ask the data | aistudio.google.com → Get API key |
 | `SERPAPI_KEY` | Google Search + finding Reddit threads | serpapi.com → Dashboard |
 | `YOUTUBE_API_KEY` | YouTube comments | console.cloud.google.com → YouTube Data API v3 |
 
@@ -50,7 +51,7 @@ python run.py golden
 2. Fill in the `hand_` columns using the drop-downs. AI labels are hidden, so the labelling stays blind.
 3. Save the file as `data/golden_labels.xlsx`.
 
-Quality & evals then shows agreement and Cohen's kappa for each field.
+The Quality checks tab then shows agreement and Cohen's kappa for each field.
 
 ## 5. Put it online (Streamlit Community Cloud, free)
 
@@ -60,7 +61,7 @@ Quality & evals then shows agreement and Cohen's kappa for each field.
    ```toml
    GEMINI_API_KEY = "your-key"
    ```
-   This turns on "Ask the engine". Without it, the tab shows the evidence and no AI answer.
+   This turns on "Ask the data". Without it, the tab shows the matching posts and no AI answer.
 4. Deploy. After each new `run.py` run, commit `data/` and push, and the app updates by itself.
 
 ## How the pieces fit
@@ -76,3 +77,17 @@ engine/ask.py        grounded Q&A with four gates
 engine/golden.py     blind golden set + template
 scripts/import_n8n_seed.py   one-off import of the n8n run
 ```
+
+## How I built it
+
+1. **Read the brief and wrote the research questions** into a codebook (`engine/config.py`): what customers expect after a job, what triggers the next need, who they turn to, why they do or don't book again, and the unmet needs behind it.
+2. **First collection run in n8n** (21–24 Nov 2026): Play Store, App Store, Reddit through Google, Google Search and YouTube, India only, with Gemini labelling each post. That run gave 4,503 posts, 892 of them labelled.
+3. **Moved to a Python pipeline and this dashboard** (26 Nov 2026) so the work can be re-run, checked and shared: imported the n8n run, mapped its free-text answers onto the codebook (audit table in Quality checks), and added the code quality gates and the retry-then-reject rule.
+4. **Analysed the labelled posts in code**: came back vs lost, segments, the repeat-booking tree and the unmet-need score with editable weights.
+5. **Set up the golden set**: 20 posts picked at random across sources for me to label by hand and compare with the AI.
+6. **Chose the problem from the findings** (customers leave after a bad job, not to go to a known professional) and built the Make it right prototype in `mvp/`.
+
+## Credits
+
+The dashboard layout (filters in a sidebar, headline numbers on top, analysis in tabs) was inspired by earlier projects in my product management course. The data, codebook, analysis, code and text were written for this project.
+
