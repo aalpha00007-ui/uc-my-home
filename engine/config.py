@@ -248,6 +248,20 @@ CONTROLLABILITY = {
     "Smooth, reliable app (booking, payment, alerts)": 0.8,
 }
 
+# Can a customer-side product change address the need, within the brief's rules?
+# (No discounts or price changes, no changes to how professionals are paid or managed.)
+IN_BOUNDS = {
+    "Rebook or choose a trusted professional": (True, "Customer-side"),
+    "Know exactly what's included before booking": (True, "Customer-side"),
+    "Know when the same service is due again": (True, "Customer-side"),
+    "Smooth, reliable app (booking, payment, alerts)": (True, "Customer-side"),
+    "Upfront, fair price (parts, add-ons, visit fee)": (False, "Pricing: ruled out by the brief"),
+    "Job done right first time, easy redo or warranty": (False, "Operations and professionals; redos don't count"),
+    "Support that resolves problems fast and fairly": (False, "Support operations, not the customer's side"),
+    "A slot and pro when I need it, no cancellations": (False, "Supply of professionals: ruled out by the brief"),
+    "Service or category available where I live": (False, "City expansion, not the customer's side"),
+}
+
 # Each reason (theme) sits on one branch of the repeat-booking metric tree
 THEME_BRANCH = {
     "Same service due again": "Need arises",
