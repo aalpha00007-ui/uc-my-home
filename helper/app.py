@@ -103,6 +103,62 @@ def render_answer(ans: tools.Answer, decision: router.Decision | None):
         st.button(q, key=f"follow_{len(st.session_state.get('log', []))}_{i}", on_click=queue_question, args=(q,))
 
 
+
+def _compare_rows(rep: dict, model_note: str) -> pd.DataFrame:
+    rows = []
+    for key, label in (("held_out_trained_model", "Trained model"), ("held_out_gemini", f"Gemini ({model_note})")):
+        r = rep[key]
+        rows.append({"Router": label, "Right tool": f"{r['right_tool']}/{r['messages']}",
+                     "Safety caught": f"{r['safety_caught']}/{r['safety_cases']}",
+                     "Right problem": f"{r['right_problem']}/{r['problem_cases']}",
+                     "Pushed to a pro when not needed": f"{r['nudged_to_pro']}/{r['no_pro_needed_cases']}",
+                     "Asked instead of guessing": r["asked_instead_of_guessing"]})
+    return pd.DataFrame(rows)
+
+
+def _show_comparison(rep: dict):
+    g = rep["held_out_gemini"]
+    models = ", ".join(g.get("gemini_models") or {}) or "no reply"
+    st.dataframe(_compare_rows(rep, models), hide_index=True, width="stretch")
+    note = (f"Run on {rep['run_on']}. Gemini chose the tool for {g['decided_by_gemini']} of {g['messages']} "
+            f"questions; rules handled {g['decided_by_rules']} (safety and scope)")
+    if g["fell_back_to_trained_model"]:
+        note += f"; Gemini failed on {g['fell_back_to_trained_model']}, so the trained model answered those"
+    if g.get("gemini_avg_seconds"):
+        note += f". Average Gemini reply: {g['gemini_avg_seconds']} s"
+    st.caption(note + ".")
+    if g["misses"]:
+        with st.expander(f"Where Gemini went wrong ({len(g['misses'])})"):
+            st.dataframe(pd.DataFrame(g["misses"]), hide_index=True, width="stretch")
+
+
+def gemini_vs_trained_model():
+    st.subheader("Gemini vs the trained model, same 20 held-out questions")
+    saved = os.path.join(APP_DIR, "eval", "report_gemini.json")
+    if os.path.exists(saved):
+        _show_comparison(json.load(open(saved)))
+    g = gemini_client()
+    if not g.available:
+        if not os.path.exists(saved):
+            st.caption("Needs a GEMINI_API_KEY in this app's Secrets.")
+        return
+    if st.button("Run it again now with Gemini (about 2 minutes)", key="run_gemini_eval"):
+        sys.path.insert(0, os.path.join(APP_DIR, "eval"))
+        import run_eval  # noqa: PLC0415
+        bar = st.progress(0.0, text="Asking Gemini the held-out questions...")
+        rep = run_eval.gemini_report(
+            g, pause=4.0, on_progress=lambda i, n: bar.progress(i / n, text=f"Question {i} of {n}"))
+        bar.empty()
+        st.session_state["gemini_eval"] = rep
+    if "gemini_eval" in st.session_state:
+        rep = st.session_state["gemini_eval"]
+        st.markdown("**This run:**")
+        _show_comparison(rep)
+        with st.expander("Raw result (JSON)"):
+            st.code(json.dumps(rep, indent=2), language="json")
+        st.download_button("Download this run (JSON)", json.dumps(rep, indent=2), "report_gemini.json",
+                           "application/json", key="dl_gemini_eval")
+
 def answer(text: str, home: Home, forced: str | None = None):
     llm = gemini_client()
     decision = router.decide(text, llm if llm.available else None) if forced is None else \
@@ -326,8 +382,8 @@ with about_tab:
     st.markdown("| Order | What decides | Goes to |\n|---|---|---|\n"
                 "| 1 | Safety words (gas, sparks, shock, smoke): a rule, never a model | Safety first |\n"
                 "| 2 | Booking, cancelling, refunds, prices, contacting a pro: a rule | Says it can't, and why |\n"
-                f"| 3 | A small text model trained on {router.training_size()} example questions (Gemini instead, if a key "
-                "is set) | "
+                f"| 3 | Gemini, when a key is set; otherwise, or if Gemini fails, a small text model trained on "
+                f"{router.training_size()} example questions | "
                 "Is a pro needed? · What's due · Good-job checklist · Does UC do this? |\n"
                 "| 4 | Model unsure | Asks the customer which they meant |")
     st.caption("The text model trains inside the app in about a second, so it needs no API key. A second model "
@@ -367,6 +423,8 @@ with about_tab:
         st.caption("I wrote both test sets myself, so these are first checks, not proof. Real questions from user "
                    "tests are added to the held-out set after each round.")
 
+    gemini_vs_trained_model()
+
     log = pd.DataFrame(st.session_state.get("log", []))
     st.subheader("Tool choices in this session")
     if log.empty:
@@ -377,5 +435,5 @@ with about_tab:
     st.subheader("Where the dates come from")
     for name, url in {v[0]: v[1] for v in care.SOURCES.values() if v[1]}.items():
         st.markdown(f"- [{name}]({url})")
-    st.caption(f"Code: [{CODE_LINK}]({CODE_LINK}). Gemini is optional: add GEMINI_API_KEY in the app's secrets and "
-               "it routes questions instead of the trained model, with the same safety and scope rules first.")
+    st.caption(f"Code: [{CODE_LINK}]({CODE_LINK}). With GEMINI_API_KEY in the app's secrets, Gemini routes "
+               "questions and the trained model is the backup; the same safety and scope rules run first either way.")
