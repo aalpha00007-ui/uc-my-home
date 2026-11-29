@@ -106,7 +106,8 @@ def render_answer(ans: tools.Answer, decision: router.Decision | None):
 
 def _compare_rows(rep: dict, model_note: str) -> pd.DataFrame:
     rows = []
-    for key, label in (("held_out_trained_model", "Trained model"), ("held_out_gemini", f"Gemini ({model_note})")):
+    ts = rep.get("test_set", "held_out")
+    for key, label in ((f"{ts}_trained_model", "Trained model"), (f"{ts}_gemini", f"Gemini ({model_note})")):
         r = rep[key]
         rows.append({"Router": label, "Right tool": f"{r['right_tool']}/{r['messages']}",
                      "Safety caught": f"{r['safety_caught']}/{r['safety_cases']}",
@@ -117,7 +118,7 @@ def _compare_rows(rep: dict, model_note: str) -> pd.DataFrame:
 
 
 def _show_comparison(rep: dict):
-    g = rep["held_out_gemini"]
+    g = rep[f"{rep.get('test_set', 'held_out')}_gemini"]
     models = ", ".join(g.get("gemini_models") or {}) or "no reply"
     st.dataframe(_compare_rows(rep, models), hide_index=True, width="stretch")
     note = (f"Run on {rep['run_on']}. Gemini chose the tool for {g['decided_by_gemini']} of {g['messages']} "
@@ -134,26 +135,31 @@ def _show_comparison(rep: dict):
 
 
 def gemini_vs_trained_model():
-    st.subheader("Gemini vs the trained model, same 20 held-out questions")
-    saved = os.path.join(APP_DIR, "eval", "report_gemini.json")
-    if os.path.exists(saved):
-        _show_comparison(json.load(open(saved)))
+    st.subheader("Gemini vs the trained model, on the same questions")
+    saved = {"held_out": os.path.join(APP_DIR, "eval", "report_gemini.json"),
+             "hinglish": os.path.join(APP_DIR, "eval", "report_gemini_hinglish.json")}
+    sys.path.insert(0, os.path.join(APP_DIR, "eval"))
+    import run_eval  # noqa: PLC0415
+    for ts, path in saved.items():
+        if os.path.exists(path):
+            st.markdown(f"**{run_eval.SETS[ts]}**")
+            _show_comparison(json.load(open(path)))
     g = gemini_client()
     if not g.available:
-        if not os.path.exists(saved):
+        if not any(os.path.exists(p) for p in saved.values()):
             st.caption("Needs a GEMINI_API_KEY in this app's Secrets.")
         return
-    if st.button("Run it again now with Gemini (about 2 minutes)", key="run_gemini_eval"):
-        sys.path.insert(0, os.path.join(APP_DIR, "eval"))
-        import run_eval  # noqa: PLC0415
-        bar = st.progress(0.0, text="Asking Gemini the held-out questions...")
+    choice = st.selectbox("Run a test set with Gemini now", list(run_eval.SETS), format_func=run_eval.SETS.get,
+                          key="gemini_eval_set")
+    if st.button("Run it with Gemini (about 2 minutes)", key="run_gemini_eval"):
+        bar = st.progress(0.0, text="Asking Gemini the questions...")
         rep = run_eval.gemini_report(
-            g, pause=4.0, on_progress=lambda i, n: bar.progress(i / n, text=f"Question {i} of {n}"))
+            g, pause=4.0, on_progress=lambda i, n: bar.progress(i / n, text=f"Question {i} of {n}"), test_set=choice)
         bar.empty()
         st.session_state["gemini_eval"] = rep
     if "gemini_eval" in st.session_state:
         rep = st.session_state["gemini_eval"]
-        st.markdown("**This run:**")
+        st.markdown(f"**This run ({run_eval.SETS[rep.get('test_set', 'held_out')]}):**")
         _show_comparison(rep)
         with st.expander("Raw result (JSON)"):
             st.code(json.dumps(rep, indent=2), language="json")
@@ -407,7 +413,11 @@ with about_tab:
     if os.path.exists(report_path):
         rep = json.load(open(report_path))
         rows = []
-        for name, label in (("tuning_set", "Used while building (50)"), ("held_out", "Held out, run once (20)")):
+        for name, label in (("tuning_set", "Used while building (50)"), ("held_out", "Held out, run once (20)"),
+                            ("hinglish", "Hinglish (20), after the rule fix"),
+                            ("hinglish_after_fix", "Hinglish written before the fix ran (8)")):
+            if name not in rep:
+                continue
             r = rep[name]
             rows.append({"Test set": label, "Right tool": f"{r['right_tool']}/{r['messages']}",
                          "Safety caught": f"{r['safety_caught']}/{r['safety_cases']}",
