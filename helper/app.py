@@ -136,17 +136,19 @@ def _show_comparison(rep: dict):
 
 def gemini_vs_trained_model():
     st.subheader("Gemini vs the trained model, on the same questions")
-    saved = {"held_out": os.path.join(APP_DIR, "eval", "report_gemini.json"),
-             "hinglish": os.path.join(APP_DIR, "eval", "report_gemini_hinglish.json")}
+    saved = [("Held-out (20, English)", "report_gemini.json"),
+             ("Hinglish (20), blind run before the rule fix", "report_gemini_hinglish_blind.json"),
+             ("Hinglish (20), after the rule fix", "report_gemini_hinglish.json")]
+    saved = [(label, os.path.join(APP_DIR, "eval", name)) for label, name in saved]
     sys.path.insert(0, os.path.join(APP_DIR, "eval"))
     import run_eval  # noqa: PLC0415
-    for ts, path in saved.items():
+    for label, path in saved:
         if os.path.exists(path):
-            st.markdown(f"**{run_eval.SETS[ts]}**")
+            st.markdown(f"**{label}**")
             _show_comparison(json.load(open(path)))
     g = gemini_client()
     if not g.available:
-        if not any(os.path.exists(p) for p in saved.values()):
+        if not any(os.path.exists(p) for _, p in saved):
             st.caption("Needs a GEMINI_API_KEY in this app's Secrets.")
         return
     choice = st.selectbox("Run a test set with Gemini now", list(run_eval.SETS), format_func=run_eval.SETS.get,
