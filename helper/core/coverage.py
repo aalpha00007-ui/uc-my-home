@@ -9,8 +9,14 @@ import re
 CHECKED = "29 Nov 2026"
 PUBLIC_PAGE = "https://www.urbancompany.com/"
 
-# need -> (what Urban Company lists, words customers use for it)
+# need -> (what Urban Company lists, words customers use for it). More specific needs come first, because the
+# first match wins ("water tank cleaning" must not be read as home cleaning).
 COVERAGE = {
+    "tank": ("Electrician, Plumber & Carpenter → Plumber → Water tank (overhead, loft or underground tank cleaning; "
+             "not in every city)", r"water ?tank|tanki|sump|overhead tank|underground tank"),
+    "car": ("Car Spa (car cleaning), in some cities such as Delhi NCR",
+            r"car (wash|clean\w*|spa|detail\w*|interior)|(clean|wash)\w* (my |the )?car\b"),
+    "house_help": ("InstaHelp (house help) or Insta Cooks, in some cities", r"\bcook\b|chef|maid|house ?help|\bbai\b"),
     "ac": ("AC & Appliance Repair → AC service or AC repair", r"\b(ac|a\.c|air ?con\w*|aircon|split)\b"),
     "washer": ("AC & Appliance Repair → Washing machine", r"washing machine|washer"),
     "fridge": ("AC & Appliance Repair → Refrigerator", r"fridge|refrigerator"),
@@ -34,18 +40,22 @@ COVERAGE = {
     "salon": ("Salon for Women or Salon for Men", r"salon|haircut|hair cut|facial|wax\w*|manicure|pedicure|threading|grooming"),
     "spa": ("Spa for Women or Massage for Men", r"spa\b|massage"),
 }
+FIRST = ("tank", "car", "house_help")
 # Needs we could not find on the public pages. We say so rather than guess.
 NOT_LISTED = {
-    "tank": r"water tank|tanki|sump",
-    "car": r"\bcar\b|bike|vehicle",
+    "vehicle_repair": r"\bcars?\b|\bbikes?\b|scooter|two.?wheeler|vehicle",
     "garden": r"garden|plants?\b|lawn",
-    "cook": r"\bcook\b|chef|maid|nanny|driver",
+    "nanny_driver": r"nanny|babysit\w*|\bdriver\b",
 }
 
 
 def find(text: str) -> tuple[str | None, str | None]:
     """Returns (key, Urban Company section) or (key, None) when we know it isn't listed, or (None, None)."""
     t = text.lower()
+    for key in FIRST:                      # specific listings that would otherwise hit a broader rule
+        section, pattern = COVERAGE[key]
+        if re.search(pattern, t):
+            return key, section
     for key, pattern in NOT_LISTED.items():
         if re.search(pattern, t):
             return key, None

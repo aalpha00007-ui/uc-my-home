@@ -275,7 +275,8 @@ def care_list(home: Home, today: date) -> list[Item]:
                       checklist_key="washer"))
     items.append(Item("tank", TITLES["tank"], ASK_OTHERS,
                       ("Every 6 months is the usual guide. In most apartments the society does this; ask them "
-                       "before arranging it yourself." if home.owned else
+                       "first. If you arrange it yourself, Urban Company lists water tank cleaning under Plumber "
+                       "in many cities." if home.owned else
                        "Every 6 months is the usual guide, but in a rented home this is your landlord's or "
                        "society's job, not yours."), who="Your society or landlord", source=SOURCES["tank"]))
     return sorted(items, key=lambda i: (i.rank, i.due or date.max))
