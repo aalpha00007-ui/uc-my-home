@@ -116,8 +116,10 @@ PROBLEMS = [
             ["It hums but won't spin (often the capacitor)", "It wobbles a lot"], "Electrician", "electric", "yes",
             "electric"),
     Problem("mcb_trips", "MCB keeps tripping",
-            ["mcb keeps tripping", "light keeps going off in one room", "bijli baar baar ja rahi hai", "trip switch keeps falling"],
-            ["Unplug everything on that circuit, reset the MCB, then plug things back one at a time to find the culprit"],
+            ["mcb keeps tripping", "light keeps going off in one room", "bijli baar baar ja rahi hai", "trip switch keeps falling",
+             "power goes off when I switch on an appliance", "appliance trips the mcb when it starts"],
+            ["Unplug everything on that circuit, reset the MCB, then plug things back one at a time to find the culprit",
+             "If one appliance (AC, geyser, iron) trips it every time, stop using that appliance until it's checked"],
             ["It trips with nothing plugged in", "It trips more than once a day"], "Electrician", "electric", "yes",
             "electric"),
     Problem("door_loose", "Door or cupboard hinge is loose",
@@ -177,6 +179,14 @@ THING = {
     "gas_smell": r"\bgas\b|lpg", "sparks": r"spark|socket|switch|wire|shock|current",
 }
 
+# The symptom some problems are about. Naming the symptom is strong evidence, and for these problems it is needed:
+# an AC that "trips the power" is a tripping problem, not a smell problem, even though both are about the AC.
+SYMPTOM = {
+    "ac_smell": r"smell|badbu|bad?boo|odou?r|stink|musty",
+    "mcb_trips": r"\btrip\w*|\bmcb\b|power (goes|went|cuts|is cut|gets cut)|(goes|went|cuts) (off|out)|bijli"
+                 r"|light (chali|ja|chal)",
+}
+
 
 @lru_cache(maxsize=1)
 def _index():
@@ -201,10 +211,14 @@ def match(text: str, k: int = 2) -> list[tuple[str, float]]:
     t = text.lower()
     named = {key for key, pattern in THING.items() if re.search(pattern, t)}
     for key in best:
+        symptom = SYMPTOM.get(key)
+        symptom_hit = bool(symptom and re.search(symptom, t))
         if key in named:
             best[key] = min(1.0, best[key] + 0.30)
-        elif named:
+        elif named and not symptom_hit:   # any appliance can trip the power, so naming one doesn't count against it
             best[key] = max(0.0, best[key] - 0.20)
+        if symptom:
+            best[key] = min(1.0, best[key] + 0.35) if symptom_hit else max(0.0, best[key] - 0.30)
     return sorted(best.items(), key=lambda x: -x[1])[:k]
 
 
