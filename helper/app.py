@@ -127,7 +127,7 @@ def _show_comparison(rep: dict):
         note += f"; Gemini failed on {n}, so the trained model answered " + ("it" if n == 1 else "those")
     if g.get("gemini_avg_seconds"):
         note += f". Average Gemini reply: {g['gemini_avg_seconds']} s"
-    st.caption(note + ".")
+    st.caption(note + "." + (" " + rep["note"] if rep.get("note") else ""))
     if g["misses"]:
         with st.expander(f"Where Gemini went wrong ({len(g['misses'])})"):
             st.dataframe(pd.DataFrame(g["misses"]), hide_index=True, width="stretch")
@@ -421,6 +421,13 @@ with about_tab:
         if misses:
             with st.expander(f"Where it went wrong on the held-out set ({len(misses)})"):
                 st.dataframe(pd.DataFrame(misses), hide_index=True, width="stretch")
+        fix = rep.get("after_fix_check")
+        if fix:
+            st.markdown(f"**New phrasings written after the matcher fix:** right problem {fix['right_problem']}/"
+                        f"{fix['cases']}" + (" (missed: " + "; ".join(f"'{m['message']}'" for m in fix["misses"]) + ")"
+                                             if fix["misses"] else "") + ".")
+        for n in rep.get("notes", []):
+            st.caption("Change after testing: " + n)
         st.caption("I wrote both test sets myself, so these are first checks, not proof. Real questions from user "
                    "tests are added to the held-out set after each round.")
 
