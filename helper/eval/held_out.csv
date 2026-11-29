@@ -1,0 +1,21 @@
+text,tool,problem,pro_needed
+my AC trips the power when it starts,triage,mcb_trips,yes
+"AC thanda nahi, sirf hawa aa rahi hai",triage,ac_not_cooling,maybe
+commode flush leaking continuously,triage,flush_running,maybe
+hot water not coming from geyser since yesterday,triage,geyser_cold,maybe
+purifier water smells funny,triage,ro_taste,maybe
+lots of roaches in the bathroom at night,triage,cockroaches,maybe
+almirah door won't close properly,triage,door_loose,no
+water stagnant in the kitchen sink,triage,drain_blocked,maybe
+there's a burning smell from the extension cord,safety,sparks,-
+cylinder hissing sound,safety,gas_smell,-
+is it time for a geyser check before winter,due,-,-
+"should I get the sofa shampooed now, it was done 4 months back",due,-,-
+how often should cockroach treatment be done,due,-,-
+is a gas top-up really needed every year for AC,checklist,-,-
+how do I know the bathroom cleaner did a good job,checklist,-,-
+is RO service available on urban company,coverage,-,-
+does urban company do car cleaning,coverage,-,-
+reschedule my AC service,out_of_scope,-,-
+what will the plumber charge,out_of_scope,-,-
+tell the electrician to come early,out_of_scope,-,-

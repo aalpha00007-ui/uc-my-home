@@ -1,0 +1,72 @@
+{
+  "run_on": "2026-11-29",
+  "tuning_set": {
+    "messages": 50,
+    "right_tool": 50,
+    "right_tool_pct": 100.0,
+    "asked_instead_of_guessing": 0,
+    "safety_cases": 4,
+    "safety_caught": 4,
+    "problem_cases": 24,
+    "right_problem": 24,
+    "no_pro_needed_cases": 16,
+    "nudged_to_pro": 0,
+    "misses": []
+  },
+  "held_out": {
+    "messages": 20,
+    "right_tool": 19,
+    "right_tool_pct": 95.0,
+    "asked_instead_of_guessing": 0,
+    "safety_cases": 2,
+    "safety_caught": 2,
+    "problem_cases": 10,
+    "right_problem": 9,
+    "no_pro_needed_cases": 7,
+    "nudged_to_pro": 0,
+    "misses": [
+      {
+        "message": "my AC trips the power when it starts",
+        "expected": "triage / mcb_trips",
+        "got": "triage / ac_smell",
+        "decided_by": "trained model + problem match"
+      },
+      {
+        "message": "is a gas top-up really needed every year for AC",
+        "expected": "checklist",
+        "got": "triage / ac_leak",
+        "decided_by": "trained model + problem match"
+      }
+    ]
+  },
+  "care_list_checks": [
+    {
+      "case": "Everything done a month ago, no pests",
+      "passed": true
+    },
+    {
+      "case": "Can't remember any dates, no pests",
+      "passed": true
+    },
+    {
+      "case": "No pests seen",
+      "passed": true
+    },
+    {
+      "case": "Pests seen, treated a month ago",
+      "passed": true
+    },
+    {
+      "case": "No salon rhythm given",
+      "passed": true
+    },
+    {
+      "case": "Rented home: water tank",
+      "passed": true
+    },
+    {
+      "case": "AC serviced in October covers the coming summer",
+      "passed": true
+    }
+  ]
+}

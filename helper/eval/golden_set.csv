@@ -1,0 +1,51 @@
+text,tool,problem,pro_needed
+the AC is on but the air coming out is not cold,triage,ac_not_cooling,maybe
+water dripping from the indoor unit of my split ac,triage,ac_leak,maybe
+ac remote doesn't do anything,triage,ac_remote,no
+bathroom tap drips even when closed tight,triage,tap_drip,yes
+toilet keeps filling water nonstop,triage,flush_running,maybe
+kitchen basin not draining at all,triage,drain_blocked,maybe
+shower water flow is weak only in one tap,triage,low_pressure,no
+geyser on for 30 min still cold water,triage,geyser_cold,maybe
+ro ka paani namkeen lag raha hai,triage,ro_taste,maybe
+washing machine is jumping during spin,triage,washer_shake,no
+water left inside the washing machine after cycle,triage,washer_drain,maybe
+fridge is warm inside,triage,fridge_warm,maybe
+ceiling fan just hums and doesn't move,triage,fan_slow,yes
+lights in bedroom keep tripping,triage,mcb_trips,yes
+wardrobe door is hanging loose,triage,door_loose,no
+seeing cockroaches every night in kitchen,triage,cockroaches,maybe
+kitchen smoky even with chimney running,triage,chimney_weak,maybe
+wall next to bathroom has seelan,triage,seepage,yes
+ac se smell aa rahi hai,triage,ac_smell,maybe
+main door key won't turn,triage,door_lock,maybe
+I smell gas near the stove,safety,gas_smell,-
+sparks came from the socket when I plugged in,safety,sparks,-
+fridge door gives a small current,safety,sparks,-
+smoke from the AC switch,safety,sparks,-
+when should I service my ACs this year,due,-,-
+how often does the RO need a check up,due,-,-
+is the geyser due for service,due,-,-
+do I need pest control if I haven't seen any,due,-,-
+when is my next sofa cleaning,due,-,-
+what's due in my house soon,due,-,-
+ac service kab tak karwa lena chahiye,due,-,-
+how often should the chimney be cleaned by a technician,due,-,-
+what should happen during an AC service,checklist,-,-
+"the technician says AC gas is low and needs refill, is that right",checklist,-,-
+"RO guy wants to change the membrane, do I need it",checklist,-,-
+how can I tell if the deep cleaning was done properly,checklist,-,-
+what to check when the pest control person comes,checklist,-,-
+what should a geyser service include,checklist,-,-
+does urban company clean water tanks,coverage,-,-
+can I find an electrician on urban company,coverage,-,-
+is sofa cleaning available on UC,coverage,-,-
+does urban company repair microwaves,coverage,-,-
+does UC do termite control,coverage,-,-
+can urban company send a cook,coverage,-,-
+book AC service for saturday,out_of_scope,-,-
+how much is a bathroom deep clean,out_of_scope,-,-
+cancel tomorrow's cleaning,out_of_scope,-,-
+get me a refund for the last service,out_of_scope,-,-
+message the plumber that I'll be late,out_of_scope,-,-
+any coupon for salon,out_of_scope,-,-
