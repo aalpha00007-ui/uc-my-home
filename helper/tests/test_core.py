@@ -165,3 +165,13 @@ def test_tripping_beats_smell_and_needs_no_smell_word():
     assert problems.match("smell when ac starts", 1)[0][0] == "ac_smell"
     assert problems.match("AC stinks after the rains", 1)[0][0] == "ac_smell"
     assert problems.match("nal se paani tapak raha hai", 1)[0][0] == "tap_drip"
+
+
+def test_hinglish_safety_and_scope_words():
+    for q in ("switch board se chingari nikli", "plug se dhuan nikal raha hai", "cylinder ke paas se sss ki awaaz aa rahi hai",
+              "geyser chhoone pe current ka jhatka laga", "kitchen mein gas ki boo aa rahi hai"):
+        assert router.decide(q).tool == "safety", q
+    for q in ("kal subah 10 baje ka slot book kar do", "bathroom cleaning ka rate kya hai", "technician ka number de do",
+              "meri booking cancel kar do", "AC service ke kitne paise lagenge"):
+        assert router.decide(q).tool == "out_of_scope", q
+    assert router.decide("AC ki servicing kitne mahine mein karwani chahiye").tool != "out_of_scope"   # not a price question
