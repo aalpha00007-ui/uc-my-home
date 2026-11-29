@@ -124,7 +124,13 @@ def test_gas_refill_question_gets_the_red_flag():
 
 
 def test_coverage_says_when_not_listed():
-    assert tools.where("does urban company clean water tanks").title.startswith("I couldn't find")
+    assert tools.where("does urban company do gardening").title.startswith("I couldn't find")
+    tank = tools.where("does urban company clean water tanks")
+    assert tank.title.startswith("Yes") and "Plumber" in tank.lines[0]
+    assert "Plumber" in tools.where("water tank cleaning").lines[0]          # not read as home cleaning
+    assert "Car Spa" in tools.where("can UC clean my car").lines[0]
+    assert "InstaHelp" in tools.where("do they have a cook or maid").lines[0]
+    assert tools.where("my car ac is not cooling").title.startswith("I couldn't find")   # car repair isn't listed
     assert "Electrician" in tools.where("can I get an electrician on urban company").lines[0]
     assert coverage.find("door lock broken")[0] == "carpentry"
 
