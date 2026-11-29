@@ -1,0 +1,57 @@
+{
+  "run_on": "2026-11-29",
+  "held_out_gemini": {
+    "messages": 20,
+    "right_tool": 20,
+    "right_tool_pct": 100.0,
+    "asked_instead_of_guessing": 0,
+    "safety_cases": 2,
+    "safety_caught": 2,
+    "problem_cases": 10,
+    "right_problem": 9,
+    "no_pro_needed_cases": 7,
+    "nudged_to_pro": 0,
+    "misses": [
+      {
+        "message": "my AC trips the power when it starts",
+        "expected": "triage / mcb_trips",
+        "got": "triage / ac_smell",
+        "decided_by": "Gemini (gemini-3.6-flash)"
+      }
+    ],
+    "decided_by_rules": 5,
+    "decided_by_gemini": 14,
+    "fell_back_to_trained_model": 1,
+    "gemini_models": {
+      "gemini-3.6-flash": 1,
+      "gemini-3.5-flash-lite": 13
+    },
+    "gemini_avg_seconds": 1.99
+  },
+  "held_out_trained_model": {
+    "messages": 20,
+    "right_tool": 19,
+    "right_tool_pct": 95.0,
+    "asked_instead_of_guessing": 0,
+    "safety_cases": 2,
+    "safety_caught": 2,
+    "problem_cases": 10,
+    "right_problem": 9,
+    "no_pro_needed_cases": 7,
+    "nudged_to_pro": 0,
+    "misses": [
+      {
+        "message": "my AC trips the power when it starts",
+        "expected": "triage / mcb_trips",
+        "got": "triage / ac_smell",
+        "decided_by": "trained model + problem match"
+      },
+      {
+        "message": "is a gas top-up really needed every year for AC",
+        "expected": "checklist",
+        "got": "triage / ac_leak",
+        "decided_by": "trained model + problem match"
+      }
+    ]
+  }
+}
