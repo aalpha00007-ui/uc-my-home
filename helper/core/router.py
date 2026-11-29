@@ -38,13 +38,21 @@ SAFETY = re.compile(
     r"spark\w*|burn\w* smell|burning|smoke|fire|caught fire|\bshock\b|current (lag|maar|aa)|"
     r"(gives?|giving|getting|lag\w*|maar\w*) (a |me )?(small |little |mild )?(electric )?current|short circuit|"
     r"melt\w*|socket is hot|switch(board)? is hot|water (is )?(falling |dripping )?on (the )?(electric|switch|board)|"
-    r"bang", re.I)
+    r"bang|"
+    # Hinglish: spark, smoke, fire, shock, burning smell, a hissing cylinder
+    r"chingari|dhuu?a+n|dhuwan|\baag\b|jhatka|jal (raha|rahi|gaya|gayi)|jalne ki|"
+    r"cylinder\b.{0,40}(\bs{3,}\b|awaa?z|aawaz|leak|boo\b|badbu)|\bs{3,}\b", re.I)
 OUT_OF_SCOPE = re.compile(
     r"^\s*(please\s+)?(book|cancel|reschedule)\b|\b(book (an?|the|it|for|me|my|same)|make a booking|can you book|confirm my booking|cancel|reschedul\w*|refund|"
     r"discount|coupon|promo|cheaper|price|prices|cost|charges?|kitna|how much|payment|invoice|track my|"
     r"(call|message|contact|whatsapp|talk to|tell) (the |my )?(pro|professional|technician|cleaner|plumber|electrician|"
     r"carpenter|beautician|customer care)|"
-    r"send the same|change my address|rate the)\b", re.I)
+    r"send the same|change my address|rate the|"
+    # Hinglish: book or cancel it for me, what it costs, give me their number
+    r"book (kar|karo|karna|karwa)\w*|booking (kar|karo|cancel)\w*|slot book|cancel (kar|karo)\w*|"
+    r"reschedule (kar|karo)\w*|kitne (ka|ki|paise|rupay\w*|rupees|rs)|kitne paise|paise (kitne|lagenge)|"
+    r"ka rate|rate (kya|kitna|batao)|rate card|kharcha|number (de|do|dena|bhej\w*)|(ka|ki) number|"
+    r"call (kar|karo|karwa)\w*)\b", re.I)
 
 
 @dataclass
