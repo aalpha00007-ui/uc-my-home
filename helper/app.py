@@ -123,7 +123,8 @@ def _show_comparison(rep: dict):
     note = (f"Run on {rep['run_on']}. Gemini chose the tool for {g['decided_by_gemini']} of {g['messages']} "
             f"questions; rules handled {g['decided_by_rules']} (safety and scope)")
     if g["fell_back_to_trained_model"]:
-        note += f"; Gemini failed on {g['fell_back_to_trained_model']}, so the trained model answered those"
+        n = g["fell_back_to_trained_model"]
+        note += f"; Gemini failed on {n}, so the trained model answered " + ("it" if n == 1 else "those")
     if g.get("gemini_avg_seconds"):
         note += f". Average Gemini reply: {g['gemini_avg_seconds']} s"
     st.caption(note + ".")
