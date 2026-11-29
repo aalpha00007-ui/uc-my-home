@@ -12,6 +12,8 @@ The app's Behind tab can run the same comparison live.
 Test sets (both written by the builder, so treat the scores as a first check, not proof):
   golden_set.csv  50 messages, used while building the rules and examples (expect a flattering score)
   held_out.csv    20 messages written after building and run without changes (the fairer score)
+  after_fix.csv   7 new phrasings written after the problem-matcher fix of 29 Nov, to check the fix wasn't fitted
+                  to the one held-out question it fixed
 """
 from __future__ import annotations
 
@@ -26,10 +28,29 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-from core import care, router, tools  # noqa: E402
+from core import care, problems, router, tools  # noqa: E402
 from core.home import Home  # noqa: E402
 
 TODAY = date(2026, 11, 29)
+
+# Changes made after looking at held-out results. Each one means a held-out question is no longer a blind test.
+NOTES = [
+    "29 Nov 2026: after the held-out run, the problem matcher was changed so tripping words (trip, MCB, power goes "
+    "off) point to 'MCB keeps tripping' and the musty-smell problem needs a smell word. This fixed the held-out miss "
+    "'my AC trips the power when it starts', so that question is no longer a blind test: before the fix the "
+    "held-out problem score was 9/10.",
+]
+
+
+def after_fix_check() -> dict:
+    """New phrasings written after the fix: does it work beyond the question it was made for?"""
+    df = pd.read_csv(HERE / "after_fix.csv")
+    misses = []
+    for r in df.itertuples():
+        got = problems.match(r.text, 1)[0][0]
+        if got != r.problem:
+            misses.append({"message": r.text, "expected": r.problem, "got": got})
+    return {"cases": int(len(df)), "right_problem": int(len(df) - len(misses)), "misses": misses}
 
 
 def score_messages(path: Path, llm=None, pause: float = 0.0, on_progress=None) -> dict:
@@ -128,7 +149,8 @@ def main():
         print(json.dumps({k: v for k, v in rep["held_out_gemini"].items() if k != "misses"}, indent=2))
         return
     report = {"run_on": str(TODAY), "tuning_set": score_messages(HERE / "golden_set.csv"),
-              "held_out": score_messages(HERE / "held_out.csv"), "care_list_checks": care_list_checks()}
+              "held_out": score_messages(HERE / "held_out.csv"), "care_list_checks": care_list_checks(),
+              "after_fix_check": after_fix_check(), "notes": NOTES}
     (HERE / "report.json").write_text(json.dumps(report, indent=2))
     for name in ("tuning_set", "held_out"):
         r = report[name]
@@ -137,6 +159,10 @@ def main():
               f"nudged {r['nudged_to_pro']}/{r['no_pro_needed_cases']}, asked {r['asked_instead_of_guessing']}")
         for m in r["misses"]:
             print("   miss:", m)
+    a = report["after_fix_check"]
+    print(f"after-fix phrasings: right problem {a['right_problem']}/{a['cases']}")
+    for m in a["misses"]:
+        print("   miss:", m)
     passed = sum(c["passed"] for c in report["care_list_checks"])
     print(f"care-list checks: {passed}/{len(report['care_list_checks'])} passed")
     for c in report["care_list_checks"]:

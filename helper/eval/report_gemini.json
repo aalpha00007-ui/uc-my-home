@@ -53,5 +53,6 @@
         "decided_by": "trained model + problem match"
       }
     ]
-  }
+  },
+  "note": "This run was before the problem-matcher fix of 29 Nov, so both routers show the old 9/10 for the right problem; the tool choices are unaffected by that fix."
 }

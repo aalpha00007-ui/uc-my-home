@@ -21,16 +21,10 @@
     "safety_cases": 2,
     "safety_caught": 2,
     "problem_cases": 10,
-    "right_problem": 9,
+    "right_problem": 10,
     "no_pro_needed_cases": 7,
     "nudged_to_pro": 0,
     "misses": [
-      {
-        "message": "my AC trips the power when it starts",
-        "expected": "triage / mcb_trips",
-        "got": "triage / ac_smell",
-        "decided_by": "trained model + problem match"
-      },
       {
         "message": "is a gas top-up really needed every year for AC",
         "expected": "checklist",
@@ -68,5 +62,19 @@
       "case": "AC serviced in October covers the coming summer",
       "passed": true
     }
+  ],
+  "after_fix_check": {
+    "cases": 7,
+    "right_problem": 6,
+    "misses": [
+      {
+        "message": "geyser on karte hi light chali jaati hai",
+        "expected": "mcb_trips",
+        "got": "geyser_cold"
+      }
+    ]
+  },
+  "notes": [
+    "29 Nov 2026: after the held-out run, the problem matcher was changed so tripping words (trip, MCB, power goes off) point to 'MCB keeps tripping' and the musty-smell problem needs a smell word. This fixed the held-out miss 'my AC trips the power when it starts', so that question is no longer a blind test: before the fix the held-out problem score was 9/10."
   ]
 }
