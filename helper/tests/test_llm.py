@@ -100,3 +100,37 @@ def test_hidden_thought_parts_are_not_the_answer(monkeypatch):
     monkeypatch.setattr(llm.requests, "post", lambda *a, **k: Resp(
         200, {"candidates": [{"content": {"parts": [{"text": "hmm", "thought": True}, {"text": "{}"}]}}]}))
     assert Gemini(key="t").text("s", "u") == "{}"
+
+
+class FakeGemini:
+    """Stands in for the Gemini client in the eval: answers from keywords, fails on one question."""
+    available, last_model, last_error = True, "fake-flash", None
+
+    def json(self, system, text):
+        t = text.lower()
+        if "trips" in t:
+            raise llm.LLMError("fake-flash: ReadTimeout")
+        if "offer" in t or "do you" in t or "does uc" in t or "urban company" in t:
+            return {"tool": "coverage", "confidence": 0.9, "reason": "asks about the catalogue"}
+        if "how often" in t or "when should" in t or "due" in t:
+            return {"tool": "due", "confidence": 0.9, "reason": "timing"}
+        if "technician" in t or "needed" in t or "include" in t:
+            return {"tool": "checklist", "confidence": 0.9, "reason": "job quality"}
+        return {"tool": "triage", "confidence": 0.9, "reason": "something is broken"}
+
+
+def test_eval_with_gemini_counts_who_decided(monkeypatch):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "eval"))
+    import run_eval
+
+    seen = []
+    rep = run_eval.gemini_report(FakeGemini(), pause=0, on_progress=lambda i, n: seen.append((i, n)))
+    g, base = rep["held_out_gemini"], rep["held_out_trained_model"]
+    assert seen[-1] == (20, 20)
+    assert g["messages"] == base["messages"] == 20
+    assert g["decided_by_rules"] + g["decided_by_gemini"] + g["fell_back_to_trained_model"] == 20
+    assert g["fell_back_to_trained_model"] >= 1 and g["gemini_models"] == {"fake-flash": g["decided_by_gemini"]}
+    assert g["safety_caught"] == g["safety_cases"]          # rules still run first
+    assert "decided_by_gemini" not in base                  # baseline stays the plain trained-model score
