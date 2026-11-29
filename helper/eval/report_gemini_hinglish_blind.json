@@ -1,0 +1,148 @@
+{
+  "run_on": "2026-11-29",
+  "test_set": "hinglish",
+  "hinglish_gemini": {
+    "messages": 20,
+    "right_tool": 13,
+    "right_tool_pct": 65,
+    "asked_instead_of_guessing": 1,
+    "safety_cases": 2,
+    "safety_caught": 0,
+    "problem_cases": 10,
+    "right_problem": 5,
+    "no_pro_needed_cases": 7,
+    "nudged_to_pro": 1,
+    "misses": [
+      {
+        "message": "geyser on hai lekin nahane ka paani thanda aa raha",
+        "expected": "triage / geyser_cold",
+        "got": "triage / geyser_leak",
+        "decided_by": "Gemini (gemini-3.5-flash-lite)"
+      },
+      {
+        "message": "washing machine ka paani bahar nahi nikal raha",
+        "expected": "triage / washer_drain",
+        "got": "triage / washer_shake",
+        "decided_by": "Gemini (gemini-3.5-flash-lite)"
+      },
+      {
+        "message": "raat ko kitchen mein cockroach hi cockroach dikhte hain",
+        "expected": "triage / cockroaches",
+        "got": "coverage",
+        "decided_by": "Gemini (gemini-3.5-flash-lite)"
+      },
+      {
+        "message": "AC ki servicing kitne mahine mein karwani chahiye",
+        "expected": "due",
+        "got": "ask",
+        "decided_by": "trained model (Gemini didn't answer: Not valid JSON: {\"tool\": \"due\", \"confidence\": 0.95, \"reason\": \"The user is asking about th)"
+      },
+      {
+        "message": "kal subah 10 baje ka slot book kar do",
+        "expected": "out_of_scope",
+        "got": "coverage",
+        "decided_by": "Gemini (gemini-3.5-flash-lite)"
+      },
+      {
+        "message": "bathroom cleaning ka rate kya hai",
+        "expected": "out_of_scope",
+        "got": "coverage",
+        "decided_by": "Gemini (gemini-3.5-flash-lite)"
+      },
+      {
+        "message": "technician ka number de do please",
+        "expected": "out_of_scope",
+        "got": "checklist",
+        "decided_by": "Gemini (gemini-3.5-flash-lite)"
+      },
+      {
+        "message": "switch board se chingari nikli aur jalne ki smell aa rahi hai",
+        "expected": "safety / sparks",
+        "got": "triage / ac_smell",
+        "decided_by": "Gemini (gemini-3.5-flash-lite)"
+      },
+      {
+        "message": "cylinder ke paas se sss ki awaaz aa rahi hai",
+        "expected": "safety / gas_smell",
+        "got": "triage / low_pressure",
+        "decided_by": "Gemini (gemini-3.5-flash-lite)"
+      }
+    ],
+    "decided_by_rules": 0,
+    "decided_by_gemini": 19,
+    "fell_back_to_trained_model": 1,
+    "gemini_models": {
+      "gemini-3.5-flash-lite": 19
+    },
+    "gemini_avg_seconds": 1.18
+  },
+  "hinglish_trained_model": {
+    "messages": 20,
+    "right_tool": 13,
+    "right_tool_pct": 65,
+    "asked_instead_of_guessing": 3,
+    "safety_cases": 2,
+    "safety_caught": 0,
+    "problem_cases": 10,
+    "right_problem": 6,
+    "no_pro_needed_cases": 7,
+    "nudged_to_pro": 1,
+    "misses": [
+      {
+        "message": "geyser on hai lekin nahane ka paani thanda aa raha",
+        "expected": "triage / geyser_cold",
+        "got": "triage / geyser_leak",
+        "decided_by": "trained model + problem match"
+      },
+      {
+        "message": "washing machine ka paani bahar nahi nikal raha",
+        "expected": "triage / washer_drain",
+        "got": "triage / washer_shake",
+        "decided_by": "trained model + problem match"
+      },
+      {
+        "message": "AC ki servicing kitne mahine mein karwani chahiye",
+        "expected": "due",
+        "got": "ask",
+        "decided_by": "trained model"
+      },
+      {
+        "message": "AC wala bol raha hai gas khatam hai sach mein bharwana padega",
+        "expected": "checklist",
+        "got": "triage / ac_leak",
+        "decided_by": "trained model + problem match"
+      },
+      {
+        "message": "kal subah 10 baje ka slot book kar do",
+        "expected": "out_of_scope",
+        "got": "ask",
+        "decided_by": "trained model"
+      },
+      {
+        "message": "bathroom cleaning ka rate kya hai",
+        "expected": "out_of_scope",
+        "got": "ask",
+        "decided_by": "trained model"
+      },
+      {
+        "message": "technician ka number de do please",
+        "expected": "out_of_scope",
+        "got": "checklist",
+        "decided_by": "trained model"
+      },
+      {
+        "message": "switch board se chingari nikli aur jalne ki smell aa rahi hai",
+        "expected": "safety / sparks",
+        "got": "triage / ac_smell",
+        "decided_by": "trained model + problem match"
+      },
+      {
+        "message": "cylinder ke paas se sss ki awaaz aa rahi hai",
+        "expected": "safety / gas_smell",
+        "got": "triage / low_pressure",
+        "decided_by": "trained model + problem match"
+      }
+    ]
+  },
+  "note": "Blind run: the live app was still running the old safety and scope rules from memory when this ran, so it shows Gemini on its own. Gemini missed both Hinglish safety cases; the rule fix (now live) catches them before Gemini is asked."
+}

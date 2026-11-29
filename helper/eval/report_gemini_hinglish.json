@@ -1,0 +1,82 @@
+{
+  "run_on": "2026-11-29",
+  "test_set": "hinglish",
+  "hinglish_gemini": {
+    "messages": 20,
+    "right_tool": 19,
+    "right_tool_pct": 95.0,
+    "asked_instead_of_guessing": 0,
+    "safety_cases": 2,
+    "safety_caught": 2,
+    "problem_cases": 10,
+    "right_problem": 7,
+    "no_pro_needed_cases": 7,
+    "nudged_to_pro": 1,
+    "misses": [
+      {
+        "message": "geyser on hai lekin nahane ka paani thanda aa raha",
+        "expected": "triage / geyser_cold",
+        "got": "triage / geyser_leak",
+        "decided_by": "Gemini (gemini-3.5-flash-lite)"
+      },
+      {
+        "message": "washing machine ka paani bahar nahi nikal raha",
+        "expected": "triage / washer_drain",
+        "got": "triage / washer_shake",
+        "decided_by": "Gemini (gemini-3.5-flash-lite)"
+      },
+      {
+        "message": "raat ko kitchen mein cockroach hi cockroach dikhte hain",
+        "expected": "triage / cockroaches",
+        "got": "coverage",
+        "decided_by": "Gemini (gemini-3.5-flash-lite)"
+      }
+    ],
+    "decided_by_rules": 5,
+    "decided_by_gemini": 15,
+    "fell_back_to_trained_model": 0,
+    "gemini_models": {
+      "gemini-3.5-flash-lite": 15
+    },
+    "gemini_avg_seconds": 1.37
+  },
+  "hinglish_trained_model": {
+    "messages": 20,
+    "right_tool": 18,
+    "right_tool_pct": 90.0,
+    "asked_instead_of_guessing": 1,
+    "safety_cases": 2,
+    "safety_caught": 2,
+    "problem_cases": 10,
+    "right_problem": 8,
+    "no_pro_needed_cases": 7,
+    "nudged_to_pro": 1,
+    "misses": [
+      {
+        "message": "geyser on hai lekin nahane ka paani thanda aa raha",
+        "expected": "triage / geyser_cold",
+        "got": "triage / geyser_leak",
+        "decided_by": "trained model + problem match"
+      },
+      {
+        "message": "washing machine ka paani bahar nahi nikal raha",
+        "expected": "triage / washer_drain",
+        "got": "triage / washer_shake",
+        "decided_by": "trained model + problem match"
+      },
+      {
+        "message": "AC ki servicing kitne mahine mein karwani chahiye",
+        "expected": "due",
+        "got": "ask",
+        "decided_by": "trained model"
+      },
+      {
+        "message": "AC wala bol raha hai gas khatam hai sach mein bharwana padega",
+        "expected": "checklist",
+        "got": "triage / ac_leak",
+        "decided_by": "trained model + problem match"
+      }
+    ]
+  },
+  "note": "Run live after the Hinglish rule fix, on the same 20 questions as the blind run. The fix added Hinglish words to the safety and scope rules only, so the 5 safety and scope questions now never reach Gemini; the other 15 are the same calls as before. Problem-level misses (cold water read as a leak, a drain read as shaking) are left as found."
+}
