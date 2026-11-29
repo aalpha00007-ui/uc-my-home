@@ -1,5 +1,8 @@
 # Make it right (MVP)
 
+> **Dropped, kept for the record.** This was the first idea. It relied on offers, fee waivers and redos, which the brief rules out, so it was replaced by **Next at home** ([`helper/`](../helper), live at https://uc-next-at-home.streamlit.app). See step 7 of the main README.
+
+
 A concept prototype for Urban Company's Consumer Growth goal: more customers booking again within 90 days.
 
 When a job goes wrong (a low rating, a professional who cancels or runs late, a bill above the quote), UC notices
@@ -17,7 +20,6 @@ refunded or messaged.
 | Reading the customer's own words | trained model (no API key) | `core/model.py`: TF-IDF + logistic regression trained on 468 posts from the discovery engine (265 problem, 203 fine). Says how likely it is that something went wrong and which part of the message shows it. 89% right on unseen posts in 5-fold cross-validation, catching 249 of 265 problems; keyword rules alone get 64% and catch 101 |
 | Checking the model | code | Clear signals first (cancellation, bill above the quote, rude or damage words) · between 35% and 65% the model is unsure and the rating decides · a 1-2 star rating always counts as a problem |
 | Safety rule | code | Damage, theft, injury or harassment words always go to a person, even if the AI missed them |
-| Questions about the booking | code | `core/ask.py`: refund, fee, redo, same professional, reaching a person; answers filled from the booking and checked like messages |
 | Money, slots and routes | code | `core/remedy.py`: refunds, Rs 100 wait credit, redo slots within 48 h, offer size (10/15/20% by severity, capped at Rs 300, valid 60 days) |
 | The message the customer reads | written template, checked by code | `core/message.py`: numbers must match the booking, no blame, no over-promises, no pressure, 60 words max |
 
@@ -48,17 +50,3 @@ fixed nicely". The keyword rules were adjusted while writing these cases, so the
 ## Deploy (Streamlit Community Cloud)
 
 New app → repo `aalpha00007-ui/uc-repeat-discovery` → branch `main` → main file `mvp/app.py`. No secrets needed.
-
-## How I built it
-
-1. **Found the problem in my discovery engine data**: something went wrong in 48% of 549 customer posts, and 83 of the 92 customers with a problem who said what they'd do next won't book again. Lost customers mostly mention a poor job or a no-show, not going to a known professional.
-2. **Picked the direction** (Make it right) over a "save your trusted professional" idea that the data didn't support, and wrote the PRD.
-3. **Built the flow**: notice → understand → say sorry → answer questions → fix → check → offer, with code deciding every rupee.
-4. **Wrote the research cases** from the most common problems in the data, including Hinglish posts and a damage case.
-5. **Trained the text model** on the discovery engine's labelled posts so the app needs no API key, and measured it against keyword rules.
-6. **Tested it**: 32-case test set, unit tests (`mvp/tests`), and a click-through of every case.
-
-## Credits
-
-The screen flow (a guided try-it tab, a tab explaining how it works and its checks, and test notes for user testing) was inspired by earlier prototypes in my product management course. The research, model, rules, code and text were written for this project.
-
