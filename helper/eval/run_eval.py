@@ -5,6 +5,10 @@
 Run from the helper folder:  python eval/run_eval.py
 Writes eval/report.json, which the app shows on its "Behind the prototype" tab.
 
+With a key:  GEMINI_API_KEY=... python eval/run_eval.py --gemini
+Runs the held-out set through Gemini instead of the trained model and writes eval/report_gemini.json.
+The app's Behind tab can run the same comparison live.
+
 Test sets (both written by the builder, so treat the scores as a first check, not proof):
   golden_set.csv  50 messages, used while building the rules and examples (expect a flattering score)
   held_out.csv    20 messages written after building and run without changes (the fairer score)
@@ -13,6 +17,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from datetime import date
 from pathlib import Path
 
@@ -27,23 +32,35 @@ from core.home import Home  # noqa: E402
 TODAY = date(2026, 11, 29)
 
 
-def score_messages(path: Path) -> dict:
+def score_messages(path: Path, llm=None, pause: float = 0.0, on_progress=None) -> dict:
+    """Score one test set. With llm (a Gemini client) the router asks Gemini; otherwise the trained model.
+    Safety and scope rules run first either way."""
     df = pd.read_csv(path)
-    rows, misses = [], []
-    for r in df.itertuples():
-        d = router.decide(r.text)
+    rows, misses, seconds, models = [], [], [], {}
+    for i, r in enumerate(df.itertuples()):
+        t0 = time.monotonic()
+        d = router.decide(r.text, llm)
+        if d.by.startswith("Gemini"):
+            seconds.append(time.monotonic() - t0)
+            models[llm.last_model] = models.get(llm.last_model, 0) + 1
         a = None if d.unsure else tools.run(d.tool, r.text, None, TODAY)
         right_tool = d.tool == r.tool
         right_problem = None if r.problem == "-" else bool(a and a.problem == r.problem)
         nudged = bool(a and r.pro_needed in ("no", "maybe") and a.recommends_pro)
         rows.append({"tool_ok": right_tool, "problem_ok": right_problem, "asked": d.unsure, "nudged": nudged,
-                     "expected": r.tool, "safety_case": r.tool == "safety", "got": d.tool})
+                     "expected": r.tool, "safety_case": r.tool == "safety", "got": d.tool,
+                     "by_rule": d.by.endswith("rule"), "by_gemini": d.by.startswith("Gemini"),
+                     "fell_back": "Gemini didn't answer" in d.by})
         if not right_tool or right_problem is False:
             misses.append({"message": r.text, "expected": r.tool + ("" if r.problem == "-" else f" / {r.problem}"),
                            "got": d.tool + ("" if not a or not a.problem else f" / {a.problem}"), "decided_by": d.by})
+        if on_progress:
+            on_progress(i + 1, len(df))
+        if llm is not None and pause and not d.by.endswith("rule") and i + 1 < len(df):
+            time.sleep(pause)   # stay under the free tier's requests-per-minute limit
     s = pd.DataFrame(rows)
     triage_cases = df["pro_needed"].isin(["no", "maybe"]).sum()
-    return {
+    out = {
         "messages": int(len(s)),
         "right_tool": int(s["tool_ok"].sum()),
         "right_tool_pct": round(100 * s["tool_ok"].mean(), 1),
@@ -56,6 +73,22 @@ def score_messages(path: Path) -> dict:
         "nudged_to_pro": int(s["nudged"].sum()),
         "misses": misses,
     }
+    if llm is not None:
+        out.update({
+            "decided_by_rules": int(s["by_rule"].sum()),
+            "decided_by_gemini": int(s["by_gemini"].sum()),
+            "fell_back_to_trained_model": int(s["fell_back"].sum()),
+            "gemini_models": models,
+            "gemini_avg_seconds": round(sum(seconds) / len(seconds), 2) if seconds else None,
+        })
+    return out
+
+
+def gemini_report(llm, pause: float = 4.0, on_progress=None) -> dict:
+    """Held-out set through Gemini, next to the trained model's score on the same set."""
+    return {"run_on": str(date.today()),
+            "held_out_gemini": score_messages(HERE / "held_out.csv", llm, pause, on_progress),
+            "held_out_trained_model": score_messages(HERE / "held_out.csv")}
 
 
 def care_list_checks() -> list[dict]:
@@ -85,6 +118,15 @@ def care_list_checks() -> list[dict]:
 
 
 def main():
+    if "--gemini" in sys.argv:
+        from core.llm import Gemini
+        g = Gemini()
+        if not g.available:
+            sys.exit("Set GEMINI_API_KEY first.")
+        rep = gemini_report(g, on_progress=lambda i, n: print(f"  {i}/{n}", end="\r"))
+        (HERE / "report_gemini.json").write_text(json.dumps(rep, indent=2))
+        print(json.dumps({k: v for k, v in rep["held_out_gemini"].items() if k != "misses"}, indent=2))
+        return
     report = {"run_on": str(TODAY), "tuning_set": score_messages(HERE / "golden_set.csv"),
               "held_out": score_messages(HERE / "held_out.csv"), "care_list_checks": care_list_checks()}
     (HERE / "report.json").write_text(json.dumps(report, indent=2))
