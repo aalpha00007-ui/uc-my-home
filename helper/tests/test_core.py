@@ -151,3 +151,11 @@ def test_calendar_file_has_only_dated_items():
 def test_problem_matcher_reads_hinglish():
     assert problems.match("nal se paani tapak raha hai", 1)[0][0] == "tap_drip"
     assert problems.match("geyser garam nahi kar raha", 1)[0][0] == "geyser_cold"
+
+
+def test_tripping_beats_smell_and_needs_no_smell_word():
+    assert problems.match("my AC trips the power when it starts", 1)[0][0] == "mcb_trips"
+    assert problems.match("the fridge makes the trip switch fall", 1)[0][0] == "mcb_trips"
+    assert problems.match("smell when ac starts", 1)[0][0] == "ac_smell"
+    assert problems.match("AC stinks after the rains", 1)[0][0] == "ac_smell"
+    assert problems.match("nal se paani tapak raha hai", 1)[0][0] == "tap_drip"
