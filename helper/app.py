@@ -97,7 +97,8 @@ def render_answer(ans: tools.Answer, decision: router.Decision | None):
         if ans.based_on:
             st.caption(f"Based on: {ans.based_on}")
         if decision is not None:
-            st.caption(f"Tool: {router.TOOLS[ans.tool]} · chosen by the {decision.by} · {decision.reason}")
+            by = decision.by if decision.by.startswith("Gemini") else f"the {decision.by}"
+            st.caption(f"Tool: {router.TOOLS[ans.tool]} · chosen by {by} · {decision.reason}")
     for i, q in enumerate(ans.follow_up):
         st.button(q, key=f"follow_{len(st.session_state.get('log', []))}_{i}", on_click=queue_question, args=(q,))
 
