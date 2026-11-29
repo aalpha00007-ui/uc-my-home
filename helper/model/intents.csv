@@ -1,0 +1,149 @@
+text,tool
+my ac is not cooling properly,triage
+ac se paani gir raha hai,triage
+the kitchen tap keeps dripping,triage
+geyser is not giving hot water,triage
+fridge stopped cooling since morning,triage
+washing machine water not draining out,triage
+fan is running very slow,triage
+toilet flush keeps running all night,triage
+sink is clogged and water is standing,triage
+RO water tastes weird,triage
+there are cockroaches everywhere in the kitchen,triage
+wall has a damp patch near bathroom,triage
+mcb trips whenever i switch on the iron,triage
+chimney is not sucking the smoke,triage
+bathroom drain is jammed,triage
+machine shaking a lot during spin,triage
+cupboard door hinge came off,triage
+ac remote not responding,triage
+water pressure in shower is very low,triage
+bed bugs biting at night,triage
+door lock is stuck,triage
+ac making a musty smell,triage
+geyser leaking from bottom,triage
+pankha chal nahi raha,triage
+nal se paani tapak raha hai,triage
+ac thandi hawa nahi de raha,triage
+fridge me cooling nahi hai,triage
+something is wrong with my AC,triage
+my purifier is giving slow water,triage
+khatmal ho gaye hain bed me,triage
+when should i get my ac serviced,due
+is it time to service the ac,due
+how often should RO be serviced,due
+when is my geyser service due,due
+how often do i need pest control,due
+kab karwana chahiye ac service,due
+should i do a deep clean this month,due
+how often should i clean my sofa,due
+is my water purifier due for a check up,due
+how many times a year should ac be serviced,due
+when should i book chimney cleaning,due
+do i need pest control now,due
+what is due at home in the next few months,due
+what should i get done before summer,due
+anything due this winter,due
+how often should bathroom deep cleaning be done,due
+when do I need to change RO filters,due
+geyser service kab karna hai,due
+is it too early to service the ac,due
+how often should a geyser be descaled,due
+when should I get my next haircut,due
+next 3 months what do i need,due
+what's coming up for my home,due
+ac servicing frequency,due
+should I service the AC before summer,due
+how long until the sofa needs cleaning again,due
+what should the ac technician do during service,checklist
+how do i know the cleaning was done properly,checklist
+what should a good RO service include,checklist
+what to check after geyser service,checklist
+what does a proper deep clean include,checklist
+what should i ask the pest control guy,checklist
+how to check if ac service was done right,checklist
+checklist for sofa cleaning,checklist
+what should the plumber check before leaving,checklist
+technician wants to refill gas is that needed,checklist
+what steps should chimney cleaning have,checklist
+how do I check the electrician's work,checklist
+ac service me kya kya hona chahiye,checklist
+what should i look for after bathroom cleaning,checklist
+is changing all RO filters really needed,checklist
+what should happen in a good ac servicing,checklist
+how do I make sure the job is done well,checklist
+what to watch during pest treatment,checklist
+what should a salon person do for hygiene,checklist
+signs the ac service was rushed,checklist
+what parts should be cleaned in ac service,checklist
+how to judge the deep cleaning work,checklist
+kaise pata chale ki safai sahi hui,checklist
+"they said membrane needs changing, should I agree",checklist
+does urban company do water tank cleaning,coverage
+can i get a carpenter on urban company,coverage
+does uc fix fridges,coverage
+is painting available on urban company,coverage
+can urban company clean my sofa,coverage
+do they do termite treatment,coverage
+does urban company have electricians,coverage
+can I get my chimney cleaned through urban company,coverage
+does uc do car washing,coverage
+is there a geyser repair service on the app,coverage
+does urban company do mattress cleaning,coverage
+can i get a plumber from uc,coverage
+urban company pe ro service milta hai kya,coverage
+do they repair washing machines,coverage
+is massage available at home on uc,coverage
+does urban company do gardening,coverage
+can uc install a smart lock,coverage
+does urban company do bathroom cleaning,coverage
+which section has ac repair,coverage
+where on the app do I find pest control,coverage
+does UC offer waterproofing,coverage
+can I get a cook through urban company,coverage
+is microwave repair available,coverage
+does urban company do bed bug treatment,coverage
+i can smell gas in the kitchen,safety
+the switch is sparking,safety
+burning smell from the socket,safety
+i got a shock from the geyser,safety
+gas cylinder is leaking,safety
+smoke coming out of the switchboard,safety
+wire is melting near the ac,safety
+current lag raha hai fridge se,safety
+gas ki badbu aa rahi hai,safety
+water is falling on the electric board,safety
+plug caught fire,safety
+there's a hissing sound from the gas pipe,safety
+electric shock from tap,safety
+socket is hot and black,safety
+short circuit happened and smell is coming,safety
+LPG smell in the house,safety
+the extension board is burning,safety
+spark when i switched on the ac,safety
+i think there is a gas leak,safety
+geyser making loud bang and smoke,safety
+book an ac service for tomorrow,out_of_scope
+cancel my booking,out_of_scope
+reschedule my cleaning to sunday,out_of_scope
+i want a refund,out_of_scope
+how much does ac service cost,out_of_scope
+any discount coupon,out_of_scope
+call the technician for me,out_of_scope
+message my professional,out_of_scope
+what is the price of deep cleaning,out_of_scope
+send the same pro again,out_of_scope
+kitna lagega bathroom cleaning ka,out_of_scope
+my payment failed,out_of_scope
+change my address in the app,out_of_scope
+track my professional,out_of_scope
+book the same cleaner for next week,out_of_scope
+apply promo code,out_of_scope
+how do i rate the professional,out_of_scope
+where is my invoice,out_of_scope
+contact customer care for me,out_of_scope
+can you book pest control,out_of_scope
+get me a cheaper plumber,out_of_scope
+what are the charges for fridge repair,out_of_scope
+please confirm my booking,out_of_scope
+talk to the pro on whatsapp,out_of_scope
