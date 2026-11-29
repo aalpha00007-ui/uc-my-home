@@ -37,6 +37,7 @@ class Gemini:
         self.timeout = timeout
         self.last_model = None
         self.last_seconds = 0.0
+        self.last_error = None
 
     @property
     def available(self) -> bool:
@@ -45,17 +46,22 @@ class Gemini:
     def _call(self, system: str, user: str, as_json: bool) -> str:
         if not self.available:
             raise LLMError("No GEMINI_API_KEY configured.")
-        cfg = {"temperature": 0.1, "maxOutputTokens": 800}
+        # Thinking models spend output tokens on hidden reasoning; a short routing answer needs none,
+        # so ask for no thinking and leave room for the reply.
+        cfg = {"temperature": 0.1, "maxOutputTokens": 2048, "thinkingConfig": {"thinkingBudget": 0}}
         if as_json:
             cfg["responseMimeType"] = "application/json"
-        body = {"systemInstruction": {"parts": [{"text": system}]},
-                "contents": [{"role": "user", "parts": [{"text": user}]}],
-                "generationConfig": cfg}
         errors = []
         for model in self.models:
             t0 = time.monotonic()
+            gen = dict(cfg)
             try:
-                r = requests.post(API.format(model=model), params={"key": self.key}, json=body, timeout=self.timeout)
+                r = requests.post(API.format(model=model), params={"key": self.key}, timeout=self.timeout,
+                                  json=self._body(system, user, gen))
+                if r.status_code == 400 and "thinking" in r.text.lower():   # model without a thinking setting
+                    gen.pop("thinkingConfig", None)
+                    r = requests.post(API.format(model=model), params={"key": self.key}, timeout=self.timeout,
+                                      json=self._body(system, user, gen))
             except requests.RequestException as e:
                 errors.append(f"{model}: {e.__class__.__name__}")
                 continue
@@ -64,7 +70,11 @@ class Gemini:
                 errors.append(f"{model}: HTTP {r.status_code}")
                 continue
             if r.status_code != 200:
-                raise LLMError(f"{model}: HTTP {r.status_code} {r.text[:200]}")
+                detail = r.text[:200]
+                if r.status_code in (400, 403) and "API key" in r.text:
+                    detail = "the API key was rejected"
+                self.last_error = f"{model}: HTTP {r.status_code} ({detail})"
+                raise LLMError(self.last_error)
             try:
                 parts = r.json()["candidates"][0]["content"]["parts"]
                 text = "".join(p.get("text", "") for p in parts).strip()
@@ -73,9 +83,17 @@ class Gemini:
                 continue
             if text:
                 self.last_model = model
+                self.last_error = None
                 return text
             errors.append(f"{model}: empty reply")
-        raise LLMError("; ".join(errors) or "No model answered.")
+        self.last_error = "; ".join(errors) or "No model answered."
+        raise LLMError(self.last_error)
+
+    @staticmethod
+    def _body(system: str, user: str, gen: dict) -> dict:
+        return {"systemInstruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "user", "parts": [{"text": user}]}],
+                "generationConfig": gen}
 
     def json(self, system: str, user: str) -> dict:
         text = self._call(system, user, as_json=True)

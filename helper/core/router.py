@@ -124,10 +124,12 @@ def by_llm(text: str, llm) -> Decision | None:
               'Reply as JSON: {"tool": "...", "confidence": 0-1, "reason": "short"}')
     try:
         out = llm.json(system, text)
-    except Exception:  # noqa: BLE001  any failure falls back to the trained model
+    except Exception as e:  # noqa: BLE001  any failure falls back to the trained model
+        llm.last_error = getattr(llm, "last_error", None) or str(e)[:160]
         return None
     tool = str(out.get("tool", "")).strip()
     if tool not in ASKABLE:
+        llm.last_error = f"Gemini picked a tool that doesn't exist ('{tool[:30]}')"
         return None
     conf = float(out.get("confidence", 0.7) or 0.7)
     if conf < SURE:
@@ -146,4 +148,7 @@ def decide(text: str, llm=None) -> Decision:
         d = by_llm(t, llm)
         if d is not None:
             return d
+        d = by_model(t)
+        d.by = f"{d.by} (Gemini didn't answer: {str(getattr(llm, 'last_error', '') or 'no reply')[:90]})"
+        return d
     return by_model(t)
