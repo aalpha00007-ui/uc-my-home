@@ -55,8 +55,14 @@ def pill(status: str) -> str:
 
 
 @st.cache_resource
+def _gemini_for(key: str):
+    return Gemini(key=key)
+
+
 def gemini_client():
-    return Gemini()
+    """One client per key, so adding or changing the key in Secrets takes effect without a restart."""
+    from core.llm import _secret
+    return _gemini_for(_secret("GEMINI_API_KEY"))
 
 
 @st.cache_resource
@@ -325,6 +331,18 @@ with about_tab:
                 "| 4 | Model unsure | Asks the customer which they meant |")
     st.caption("The text model trains inside the app in about a second, so it needs no API key. A second model "
                f"matches problems against {len(problems.PROBLEMS)} common ones, in English or Hinglish.")
+
+    st.subheader("Is Gemini on?")
+    g = gemini_client()
+    if not g.available:
+        st.markdown("**No.** No GEMINI_API_KEY in this app's Secrets, so the trained model picks every tool.")
+    elif g.last_error:
+        st.markdown(f"**Key found, but the last call failed:** {g.last_error}. The trained model answered instead.")
+    elif g.last_model:
+        st.markdown(f"**Yes.** Gemini ({g.last_model}) picked the tool for the last question, in "
+                    f"{g.last_seconds:.1f} s.")
+    else:
+        st.markdown("**Key found.** Ask a question in ③ and this line shows whether Gemini answered.")
 
     st.subheader("How well it chooses")
     report_path = os.path.join(APP_DIR, "eval", "report.json")
