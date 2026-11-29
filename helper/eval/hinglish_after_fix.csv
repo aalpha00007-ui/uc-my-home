@@ -1,0 +1,9 @@
+text,tool,problem,pro_needed
+plug se dhuan nikal raha hai,safety,sparks,-
+geyser chhoone pe current ka jhatka laga,safety,sparks,-
+kitchen mein gas ki boo aa rahi hai,safety,gas_smell,-
+meter ke paas aag lagi hai,safety,sparks,-
+AC service ke kitne paise lagenge,out_of_scope,-,-
+meri booking cancel kar do,out_of_scope,-,-
+plumber ka number bhej do,out_of_scope,-,-
+kal ke liye cleaning book karo,out_of_scope,-,-

@@ -14,6 +14,8 @@ Test sets (both written by the builder, so treat the scores as a first check, no
   held_out.csv    20 messages written after building and run without changes (the fairer score)
   after_fix.csv   7 new phrasings written after the problem-matcher fix of 29 Nov, to check the fix wasn't fitted
                   to the one held-out question it fixed
+  hinglish.csv    20 Hinglish questions, written and labelled before any run (blind result in report_hinglish_blind.json)
+  hinglish_after_fix.csv  8 Hinglish phrasings written before the safety and scope rule fix was run
 """
 from __future__ import annotations
 
@@ -39,6 +41,9 @@ NOTES = [
     "off) point to 'MCB keeps tripping' and the musty-smell problem needs a smell word. This fixed the held-out miss "
     "'my AC trips the power when it starts', so that question is no longer a blind test: before the fix the "
     "held-out problem score was 9/10.",
+    "29 Nov 2026: the blind Hinglish run (trained backup) found the safety rule missed Hinglish ('chingari', 'sss ki "
+    "awaaz') and the scope rule missed Hinglish booking, price and contact requests: right tool 13/20, safety 0/2. "
+    "Hinglish words were added to both rules (no other change); 8 phrasings written before re-running all pass.",
 ]
 
 
@@ -105,11 +110,15 @@ def score_messages(path: Path, llm=None, pause: float = 0.0, on_progress=None) -
     return out
 
 
-def gemini_report(llm, pause: float = 4.0, on_progress=None) -> dict:
-    """Held-out set through Gemini, next to the trained model's score on the same set."""
-    return {"run_on": str(date.today()),
-            "held_out_gemini": score_messages(HERE / "held_out.csv", llm, pause, on_progress),
-            "held_out_trained_model": score_messages(HERE / "held_out.csv")}
+SETS = {"held_out": "Held-out (20, English)", "hinglish": "Hinglish (20)"}
+
+
+def gemini_report(llm, pause: float = 4.0, on_progress=None, test_set: str = "held_out") -> dict:
+    """A test set through Gemini, next to the trained model's score on the same set."""
+    path = HERE / f"{test_set}.csv"
+    return {"run_on": str(date.today()), "test_set": test_set,
+            f"{test_set}_gemini": score_messages(path, llm, pause, on_progress),
+            f"{test_set}_trained_model": score_messages(path)}
 
 
 def care_list_checks() -> list[dict]:
@@ -144,15 +153,19 @@ def main():
         g = Gemini()
         if not g.available:
             sys.exit("Set GEMINI_API_KEY first.")
-        rep = gemini_report(g, on_progress=lambda i, n: print(f"  {i}/{n}", end="\r"))
-        (HERE / "report_gemini.json").write_text(json.dumps(rep, indent=2))
-        print(json.dumps({k: v for k, v in rep["held_out_gemini"].items() if k != "misses"}, indent=2))
+        test_set = "hinglish" if "--hinglish" in sys.argv else "held_out"
+        rep = gemini_report(g, on_progress=lambda i, n: print(f"  {i}/{n}", end="\r"), test_set=test_set)
+        name = "report_gemini.json" if test_set == "held_out" else f"report_gemini_{test_set}.json"
+        (HERE / name).write_text(json.dumps(rep, indent=2))
+        print(json.dumps({k: v for k, v in rep[f"{test_set}_gemini"].items() if k != "misses"}, indent=2))
         return
     report = {"run_on": str(TODAY), "tuning_set": score_messages(HERE / "golden_set.csv"),
               "held_out": score_messages(HERE / "held_out.csv"), "care_list_checks": care_list_checks(),
-              "after_fix_check": after_fix_check(), "notes": NOTES}
+              "after_fix_check": after_fix_check(), "notes": NOTES,
+              "hinglish": score_messages(HERE / "hinglish.csv"),
+              "hinglish_after_fix": score_messages(HERE / "hinglish_after_fix.csv")}
     (HERE / "report.json").write_text(json.dumps(report, indent=2))
-    for name in ("tuning_set", "held_out"):
+    for name in ("tuning_set", "held_out", "hinglish", "hinglish_after_fix"):
         r = report[name]
         print(f"{name}: right tool {r['right_tool']}/{r['messages']} ({r['right_tool_pct']}%), safety "
               f"{r['safety_caught']}/{r['safety_cases']}, problem {r['right_problem']}/{r['problem_cases']}, "

@@ -1,0 +1,21 @@
+text,tool,problem,pro_needed
+AC chal raha hai par kamra thanda hi nahi hota,triage,ac_not_cooling,maybe
+geyser on hai lekin nahane ka paani thanda aa raha,triage,geyser_cold,maybe
+kitchen sink mein paani ruk gaya hai neeche nahi ja raha,triage,drain_blocked,maybe
+washing machine ka paani bahar nahi nikal raha,triage,washer_drain,maybe
+toilet ka flush har waqt chalta rehta hai,triage,flush_running,maybe
+raat ko kitchen mein cockroach hi cockroach dikhte hain,triage,cockroaches,maybe
+fridge mein rakha doodh kharab ho jata hai thanda nahi rehta,triage,fridge_warm,maybe
+baarish ke baad deewar pe seelan aa gayi hai,triage,seepage,yes
+AC ki servicing kitne mahine mein karwani chahiye,due,-,-
+pest control dobara kab karwana padega,due,-,-
+RO ka filter kab badalna hota hai,due,-,-
+AC wala bol raha hai gas khatam hai sach mein bharwana padega,checklist,-,-
+deep cleaning ke baad kya kya check karna chahiye,checklist,-,-
+kya urban company sofa saaf karti hai,coverage,-,-
+UC pe painter milta hai kya,coverage,-,-
+kal subah 10 baje ka slot book kar do,out_of_scope,-,-
+bathroom cleaning ka rate kya hai,out_of_scope,-,-
+technician ka number de do please,out_of_scope,-,-
+switch board se chingari nikli aur jalne ki smell aa rahi hai,safety,sparks,-
+cylinder ke paas se sss ki awaaz aa rahi hai,safety,gas_smell,-

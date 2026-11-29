@@ -1,0 +1,70 @@
+{
+  "run_on": "2026-11-29",
+  "note": "Blind run: questions written and labelled before any run; trained backup model, before any rule change.",
+  "messages": 20,
+  "right_tool": 13,
+  "right_tool_pct": 65.0,
+  "asked_instead_of_guessing": 3,
+  "safety_cases": 2,
+  "safety_caught": 0,
+  "problem_cases": 10,
+  "right_problem": 6,
+  "no_pro_needed_cases": 7,
+  "nudged_to_pro": 1,
+  "misses": [
+    {
+      "message": "geyser on hai lekin nahane ka paani thanda aa raha",
+      "expected": "triage / geyser_cold",
+      "got": "triage / geyser_leak",
+      "decided_by": "trained model + problem match"
+    },
+    {
+      "message": "washing machine ka paani bahar nahi nikal raha",
+      "expected": "triage / washer_drain",
+      "got": "triage / washer_shake",
+      "decided_by": "trained model + problem match"
+    },
+    {
+      "message": "AC ki servicing kitne mahine mein karwani chahiye",
+      "expected": "due",
+      "got": "ask",
+      "decided_by": "trained model"
+    },
+    {
+      "message": "AC wala bol raha hai gas khatam hai sach mein bharwana padega",
+      "expected": "checklist",
+      "got": "triage / ac_leak",
+      "decided_by": "trained model + problem match"
+    },
+    {
+      "message": "kal subah 10 baje ka slot book kar do",
+      "expected": "out_of_scope",
+      "got": "ask",
+      "decided_by": "trained model"
+    },
+    {
+      "message": "bathroom cleaning ka rate kya hai",
+      "expected": "out_of_scope",
+      "got": "ask",
+      "decided_by": "trained model"
+    },
+    {
+      "message": "technician ka number de do please",
+      "expected": "out_of_scope",
+      "got": "checklist",
+      "decided_by": "trained model"
+    },
+    {
+      "message": "switch board se chingari nikli aur jalne ki smell aa rahi hai",
+      "expected": "safety / sparks",
+      "got": "triage / ac_smell",
+      "decided_by": "trained model + problem match"
+    },
+    {
+      "message": "cylinder ke paas se sss ki awaaz aa rahi hai",
+      "expected": "safety / gas_smell",
+      "got": "triage / low_pressure",
+      "decided_by": "trained model + problem match"
+    }
+  ]
+}
