@@ -12,7 +12,7 @@ import streamlit as st
 
 from engine import analysis as A
 from engine import ask as K
-from engine.config import (CODEBOOK, CONTROLLABILITY, NS, PROJECT, RESEARCH_QUESTIONS,
+from engine.config import (CODEBOOK, CONTROLLABILITY, IN_BOUNDS, NS, PROJECT, RESEARCH_QUESTIONS,
                            SOURCE_LABELS, THEME_BRANCH)
 
 st.set_page_config(page_title="Repeat Booking Discovery Engine · Urban Company", page_icon="🔎", layout="wide")
@@ -135,7 +135,13 @@ with t_act:
     with st.expander("How much could a product change fix each need? (my judgement, editable)"):
         control = {need: st.slider(need, 0.0, 1.0, float(v), 0.1, key=f"fix_{need}")
                    for need, v in CONTROLLABILITY.items()}
+    in_bounds_only = st.checkbox("Only needs a customer-side change can address (the brief rules out price changes, "
+                                 "offers and changes to how professionals are managed)", value=False)
     opp = A.opportunity(df, w_reach, w_lost, w_nww, control)
+    if not opp.empty:
+        opp["bounds"] = opp["need"].map(lambda n: IN_BOUNDS.get(n, (True, "Customer-side"))[1])
+        if in_bounds_only:
+            opp = opp[opp["need"].map(lambda n: IN_BOUNDS.get(n, (True, ""))[0])].reset_index(drop=True)
     if opp.empty:
         st.caption("No unmet needs with these filters.")
     else:
@@ -143,7 +149,8 @@ with t_act:
             "Unmet need": opp["need"], "Score (top = 100)": opp["score"].round(0).astype(int),
             "Posts": opp["mentions"], "Lost the repeat %": opp["lost_share"].round(0).astype(int),
             "Nothing went wrong %": opp["nothing_wrong_share"].round(0).astype(int),
-            "Came back %": opp["returned_share"].round(0).astype(int), "Most common category": opp["top_category"]})
+            "Came back %": opp["returned_share"].round(0).astype(int), "Most common category": opp["top_category"],
+            "Within the brief's rules?": opp["bounds"]})
         ranked_bars(ranking[["Unmet need", "Score (top = 100)"]], "Score (top = 100)", "Unmet need")
         st.dataframe(ranking, hide_index=True, width="stretch")
         for row in opp.head(6).itertuples():
@@ -154,6 +161,27 @@ with t_act:
                 right.markdown(f"**Came back:** {row.returned_share:.0f}% · **nothing went wrong:** "
                                f"{row.nothing_wrong_share:.0f}% · **fixability:** {row.controllability:.1f}")
                 evidence(A.examples(df, "unmet_need", row.need))
+
+        st.caption("The top-scoring needs come mostly from complaint posts and sit with pricing, operations or "
+                   "professionals, which the brief rules out. 'Know when the same service is due again' scores lowest "
+                   "only because 2 posts mention it: people who quietly don't come back don't write reviews. The "
+                   "screener survey checks this directly.")
+
+    st.subheader("When the next need comes up, where do customers go?")
+    st.caption("Customer posts only. Each chart counts only the posts that say it, so the bases differ.")
+    cust = df[df["speaker"] == "Customer"]
+    n1, n2, n3 = st.columns(3)
+    for col, field, title in ((n1, "turn_to_next", "Who they turn to next"),
+                              (n2, "need_trigger", "What set off the need"),
+                              (n3, "planning_mode", "Planned or reactive")):
+        shares = A.label_shares(cust, field)
+        with col:
+            base = int(shares["count"].sum()) if not shares.empty else 0
+            st.markdown(f"**{title}** · {base} posts")
+            for row in shares.head(6).itertuples():
+                pct = row.count / base * 100 if base else 0
+                st.markdown(f"<div style='font-size:.9rem'>{row.label}: <b>{row.count}</b> ({pct:.0f}%)</div>",
+                            unsafe_allow_html=True)
 
     st.subheader("Where on the repeat-booking tree do the reasons sit?")
     st.caption("Booking again takes three things in a row: a need comes up, the customer picks Urban Company, and "
