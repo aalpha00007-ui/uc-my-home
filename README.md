@@ -3,8 +3,9 @@
 A discovery engine built on public customer feedback. It looks at why Urban Company customers do or don't book another service within 90 days of a completed booking.
 
 - **`run.py`** is the pipeline. It collects posts, filters them in code, has Gemini label them, and checks every label with quality gates.
-- **`app.py`** is the Streamlit dashboard. Its tabs are Where to act, Research questions, Came back vs lost, Segments, Ask the data, Browse posts, Quality checks and Method.
-- **`helper/`** is the **Next at home** prototype built from these findings (see `helper/README.md`), live at https://uc-next-at-home.streamlit.app.
+- **`app.py`** is the Streamlit dashboard. Its tabs are Where to act, Research questions, Came back vs lost, Segments, Ask the data, Browse posts, Quality checks and Method. Live at https://uc-discovery.streamlit.app.
+- **`helper/`** is the **My Home** prototype built from these findings (see `helper/README.md`), live at https://uc-my-home.streamlit.app.
+- **`AI_EVIDENCE_LOG.md`** records every place AI was used, how each output was checked and what changed as a result.
 - **`mvp/`** is an earlier prototype (Make it right), kept for the record. It was dropped because it relied on offers, fee waivers and redos, which the brief rules out (step 7 below).
 
 The `data/` folder ships with the n8n run from 24 Nov 2026 already imported: 4,503 posts, with 892 of them coded by Gemini and re-checked by the code gates. The dashboard therefore works straight away, and every new `run.py` run adds to that data.
@@ -87,7 +88,7 @@ scripts/import_n8n_seed.py   one-off import of the n8n run
 4. **Analysed the labelled posts in code**: came back vs lost, segments, the repeat-booking tree and the unmet-need score with editable weights.
 5. **Set up the golden set**: 20 posts picked at random across sources for me to label by hand and compare with the AI.
 6. **First problem choice** (customers leave after a bad job) led to the Make it right prototype in `mvp/`.
-7. **Changed course** (29 Nov 2026): re-read against the brief, that idea relied on offers, fee waivers and redos, which are ruled out, and it rested on complaint-heavy posts. The 'Where to act' tab now marks which needs a customer-side change can address, and a new view shows where customers go when the next need comes up. With the screener survey, this led to the **Next at home** prototype in `helper/`.
+7. **Changed course** (29 Nov 2026): re-read against the brief, that idea relied on offers, fee waivers and redos, which are ruled out, and it rested on complaint-heavy posts. The 'Where to act' tab now marks which needs a customer-side change can address, and a new view shows where customers go when the next need comes up. With the screener survey, this led to the **My Home** prototype in `helper/`.
 
 ## Credits
 
