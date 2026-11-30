@@ -1,12 +1,12 @@
-# Next at home
+# My Home
 
-A customer-side helper for Urban Company customers, built as a course prototype. Live: https://uc-next-at-home.streamlit.app
+A customer-side helper for Urban Company customers, built as a course prototype. Live: https://uc-my-home.streamlit.app
 
 ## The problem
 
 Most customers' jobs go fine, yet many don't book again within 90 days. Nothing links a good job to the next
 need. People don't know when things are due, don't know what else Urban Company does, and when something breaks
-they turn to whoever is at hand. Evidence: the [discovery engine](https://uc-repeat-booking-engine.streamlit.app)
+they turn to whoever is at hand. Evidence: the [discovery engine](https://uc-discovery.streamlit.app)
 and a screener survey (8 Urban Company customers).
 
 ## What it does
@@ -52,7 +52,7 @@ python eval/run_eval.py        # tool choice, safety, nudging; writes eval/repor
 | Used while building (50 messages) | 50/50 | 4/4 | 24/24 | 0/16 |
 | Held out, run once (20 messages) | 19/20 | 2/2 | 9/10 | 0/7 |
 
-Care-list checks where the honest answer is "nothing to book": 7/7 passed. I wrote both test sets myself, so treat
+Care-list checks where the honest answer is "nothing to book": 7/7 passed. The full record, including the Gemini runs, is in [AI_EVIDENCE_LOG.md](../AI_EVIDENCE_LOG.md). I wrote both test sets myself, so treat
 these scores as a first check. Real questions from user tests are added to the held-out set after each round.
 
 ## Run it

@@ -1,4 +1,4 @@
-"""Next at home — a customer-side helper for Urban Company customers (course prototype).
+"""My Home — a customer-side helper for Urban Company customers (course prototype).
 
 After a booking, nothing tells a customer what their home needs next. This helper does, from what the
 customer tells it and public care guidance. It never books, never contacts anyone and never shows prices.
@@ -21,7 +21,7 @@ from core.home import CITIES, HOUSEHOLDS, LAST_DONE, RHYTHMS, SALON_RHYTHMS, Hom
 from core.llm import Gemini  # noqa: E402
 
 CODE_LINK = "https://github.com/aalpha00007-ui/uc-repeat-discovery/tree/main/helper"
-ENGINE_LINK = "https://uc-repeat-booking-engine.streamlit.app"
+ENGINE_LINK = "https://uc-discovery.streamlit.app"
 IST = timezone(timedelta(hours=5, minutes=30))
 TODAY = datetime.now(IST).date()
 WHEN = list(LAST_DONE)
@@ -36,7 +36,7 @@ LAST_BOOKINGS = {"AC service or repair": "ac", "Water purifier (RO) service": "r
 EXAMPLES = ["My AC isn't cooling", "When should I service my AC?", "Technician says the AC gas is low",
             "Does UC clean water tanks?", "I can smell gas in the kitchen", "geyser garam nahi kar raha"]
 
-st.set_page_config(page_title="Next at home · Urban Company prototype", page_icon="🏠", layout="centered")
+st.set_page_config(page_title="My Home · Urban Company prototype", page_icon="🏠", layout="centered")
 st.markdown(
     "<style>div.block-container{padding-top:2rem}"
     ".pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600;margin-left:6px}"
@@ -185,7 +185,7 @@ def answer(text: str, home: Home, forced: str | None = None):
 st.info("**Course project prototype.** Built for a product management course; not linked to Urban Company. "
         "It never books, cancels or contacts anyone, never shows prices, and your answers stay in this browser "
         "session.")
-st.title("Next at home")
+st.title("My Home")
 st.caption("A job just got done. What does your home need next, and what doesn't it? Tell it about your home: it "
            "shows the next 90 days, explains every date, and answers questions about anything at home.")
 models_ready()
@@ -340,7 +340,7 @@ with try_tab:
             st.dataframe(pd.DataFrame([{"Reminder on": nice(d), "For": i.title, "Status": i.status} for d, i in rem]),
                          hide_index=True, width="stretch")
             if st.download_button("Download calendar file (.ics)", ics.build(items, TODAY),
-                                  file_name="next-at-home.ics", mime="text/calendar"):
+                                  file_name="my-home.ics", mime="text/calendar"):
                 note("downloaded reminders", count=len(rem))
             st.caption("Opens in Google Calendar, Apple Calendar or Outlook. Each reminder comes a week before the "
                        "date, with the reason and the good-job checklist. Nothing is sent: only you have this file.")
