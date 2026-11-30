@@ -58,7 +58,7 @@ The Quality checks tab then shows agreement and Cohen's kappa for each field.
 ## 5. Put it online (Streamlit Community Cloud, free)
 
 1. Push this folder to a GitHub repo. `.env` and `data/cache/` are ignored by `.gitignore`.
-2. Go to share.streamlit.io and sign in with GitHub. Click **Create app**, pick the repo, set the main file to `app.py`, and choose a URL such as `uc-repeat-discovery`.
+2. Go to share.streamlit.io and sign in with GitHub. Click **Create app**, pick the repo, set the main file to `app.py`, and choose a URL such as `uc-discovery`.
 3. Under **Advanced settings → Secrets**, paste:
    ```toml
    GEMINI_API_KEY = "your-key"
