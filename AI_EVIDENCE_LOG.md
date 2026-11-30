@@ -39,8 +39,9 @@ as written", "use Not stated unless the post says it", "you do not give advice; 
 A failing output gets one retry with the reasons; still failing → rejected and left out of every number.
 **Result: 875 passed first time, 17 rejected.** 577 posts were relevant and in scope; 546 written by customers.
 
-**Golden set** (`data/golden_labels.csv`): 20 posts picked at random across sources and labelled by hand, blind to the
-AI's labels.
+**Golden set** (`data/golden_labels.csv`): 20 posts picked at random across sources (seed 42) before any labelling.
+The labels were drafted in session with Claude, which could see the AI's labels, so the draft was not blind; I then
+checked every row against the post itself and confirmed all 20 on 29 Nov 2026.
 
 | Field | Agreement | Cohen's kappa |
 |---|---|---|
@@ -55,8 +56,9 @@ AI's labels.
 **What the checks changed**
 - The AI put 5 posts I read as "happy, no reason to switch" into "Other". Happy customers are undercounted, so the
   posts lean towards complaints; the deck says so.
-- Return status barely matched my labels (kappa −0.06), so it was not used as evidence. The screener survey asked
-  customers directly instead.
+- Return status: only 2 of the 20 posts say whether the customer came back, and the AI marked both "Not stated"
+  (kappa −0.06). So the came-back-versus-lost split is shown as a lead, and the screener survey asked customers
+  directly.
 - 2 posts were moved to InstaHelp by hand and excluded (`data/corrections.csv`, with reasons).
 
 **Ask the data** (`engine/ask.py`) runs four gates: scope, at least 5 matching posts, every claim backed by a quote
@@ -67,8 +69,9 @@ found word for word, and no numbers written by the model. If a gate fails, the u
 **How a question is routed** (`helper/core/router.py`):
 1. Safety words (gas smell, sparks, shock, smoke, and Hinglish words such as "chingari") → safety steps. A rule.
 2. Booking, cancelling, refunds, prices, contacting a professional → says it can't, and why. A rule.
-3. Otherwise Gemini picks one of 4 tools. If Gemini fails, a TF-IDF + logistic-regression model trained on 148
-   example questions (`helper/model/intents.csv`) picks instead.
+3. Otherwise Gemini picks one of 4 tools. If Gemini fails, a TF-IDF + logistic-regression model trained on 104
+   example questions picks instead (the 4-tool rows of `helper/model/intents.csv`; its safety and scope rows are
+   left to the rules).
 4. If the model isn't sure, the app asks the customer which they meant.
 
 **Eval results** (`helper/eval/report*.json`, all run 29 Nov 2026; 20 questions per set):
