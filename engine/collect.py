@@ -21,7 +21,7 @@ import requests
 
 from .config import APP_IDS, COUNTRY, LANG, MAX_PER_SOURCE, SEARCH_QUERIES
 
-UA = {"User-Agent": "uc-repeat-discovery/1.0 (student research project)"}
+UA = {"User-Agent": "uc-my-home/1.0 (student research project)"}
 SALT = os.getenv("AUTHOR_SALT", "uc-discovery")
 PHONE = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
