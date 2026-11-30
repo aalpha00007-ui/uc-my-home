@@ -57,12 +57,17 @@ def model_name():
 
 
 class Gemini:
-    def __init__(self, rpm: int = 10, timeout: int = 60):
+    def __init__(self, rpm: int = 10, timeout: int = 60, prefer_lite: bool = False,
+                 budget: float | None = None):
+        """prefer_lite and budget are for someone waiting on screen (the app's Ask tab):
+        try Lite models first, and give up after `budget` seconds so the app can show the evidence instead."""
         self.key = get_key()
         if not self.key:
             raise RuntimeError("GEMINI_API_KEY is not set. Add it to .env (see .env.example).")
         self.pinned = model_name()
         self.timeout = timeout
+        self.prefer_lite = prefer_lite
+        self.budget = budget
         self.min_gap = 60.0 / max(rpm, 1)
         self._last = 0.0
         self._models = None
@@ -84,6 +89,8 @@ class Gemini:
             except (requests.RequestException, ValueError):
                 pass
             order = ([self.pinned] if self.pinned else []) + found[:4] + FALLBACK_MODELS
+            if self.prefer_lite:     # stable sort: Lite first, otherwise the same order
+                order = sorted(order, key=lambda name: "lite" not in name)
             self._models = list(dict.fromkeys(order))
         return self._models
 
@@ -102,7 +109,15 @@ class Gemini:
                 [(m, UNKNOWN) for m in self.models if not self.working or m != self.working[0]]
         last_err = None
         attempt = 0
+        started = time.monotonic()
+
+        def left():
+            return None if self.budget is None else self.budget - (time.monotonic() - started)
+
         while tries and attempt < max_tries:
+            if left() is not None and left() < 2:           # someone is waiting: stop, show the evidence
+                last_err = f"{last_err or 'no answer'}; gave up after {self.budget:.0f} s"
+                break
             model, known = tries[0]
             attempt += 1
             settings = THINKING if known == UNKNOWN else [known]
@@ -116,8 +131,9 @@ class Gemini:
                         "generationConfig": body_gen}
                 self._wait()
                 try:
+                    wait_for = self.timeout if left() is None else max(2.0, min(self.timeout, left()))
                     r = requests.post(API.format(model=model), params={"key": self.key}, json=body,
-                                      timeout=self.timeout)
+                                      timeout=wait_for)
                 except requests.RequestException as e:
                     last_err, r = f"{model}: {e.__class__.__name__}", None
                     break
@@ -134,7 +150,11 @@ class Gemini:
                 continue
             if r.status_code in (429, 500, 502, 503, 504):
                 last_err = f"{model}: HTTP {r.status_code}"
-                time.sleep(min(30, 5 * attempt))
+                if left() is not None and len(tries) > 1:   # someone is waiting: switch model at once
+                    time.sleep(1)
+                else:
+                    pause = min(30, 5 * attempt)
+                    time.sleep(pause if left() is None else max(0.0, min(pause, left() - 2)))
                 if len(tries) > 1:                          # a busy model: try the next one
                     tries.append(tries.pop(0))
                 continue
