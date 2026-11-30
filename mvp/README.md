@@ -1,6 +1,6 @@
 # Make it right (MVP)
 
-> **Dropped, kept for the record.** This was the first idea. It relied on offers, fee waivers and redos, which the brief rules out, so it was replaced by **Next at home** ([`helper/`](../helper), live at https://uc-next-at-home.streamlit.app). See step 7 of the main README.
+> **Dropped, kept for the record.** This was the first idea. It relied on offers, fee waivers and redos, which the brief rules out, so it was replaced by **My Home** ([`helper/`](../helper), live at https://uc-my-home.streamlit.app). See step 7 of the main README.
 
 
 A concept prototype for Urban Company's Consumer Growth goal: more customers booking again within 90 days.
