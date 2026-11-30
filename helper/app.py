@@ -20,7 +20,7 @@ from core import care, coverage, ics, problems, router, tools  # noqa: E402
 from core.home import CITIES, HOUSEHOLDS, LAST_DONE, RHYTHMS, SALON_RHYTHMS, Home, nice  # noqa: E402
 from core.llm import Gemini  # noqa: E402
 
-CODE_LINK = "https://github.com/aalpha00007-ui/uc-repeat-discovery/tree/main/helper"
+CODE_LINK = "https://github.com/aalpha00007-ui/uc-my-home/tree/main/helper"
 ENGINE_LINK = "https://uc-discovery.streamlit.app"
 IST = timezone(timedelta(hours=5, minutes=30))
 TODAY = datetime.now(IST).date()
