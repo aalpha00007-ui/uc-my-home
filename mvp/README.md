@@ -49,4 +49,4 @@ fixed nicely". The keyword rules were adjusted while writing these cases, so the
 
 ## Deploy (Streamlit Community Cloud)
 
-New app → repo `aalpha00007-ui/uc-repeat-discovery` → branch `main` → main file `mvp/app.py`. No secrets needed.
+New app → repo `aalpha00007-ui/uc-my-home` → branch `main` → main file `mvp/app.py`. No secrets needed.

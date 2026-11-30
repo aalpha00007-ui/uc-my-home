@@ -21,7 +21,7 @@ from core import model as text_model  # noqa: E402
 from core.cases import Booking, inr  # noqa: E402
 from core.llm import Gemini  # noqa: E402
 
-CODE_LINK = "https://github.com/aalpha00007-ui/uc-repeat-discovery/tree/main/mvp"
+CODE_LINK = "https://github.com/aalpha00007-ui/uc-my-home/tree/main/mvp"
 IST = timezone(timedelta(hours=5, minutes=30))
 HOW_LABELLED = {
     "ai": "labelled by Gemini, then checked",
