@@ -31,7 +31,7 @@ SOURCES = {
     "ac_check": ("CEEW: 10-step guide to maintaining room ACs (what a technician should do)",
                  "https://www.ceew.in/sites/all/themes/ceew/images/CEEW-10-step-guide-to-maintain-room-ACs-16Aug19.pdf"),
     "ro": ("KENT: sediment and carbon filters need changing about every 12 months",
-           "https://www.kent.co.in/blog/?p=188"),
+           "https://www.kent.co.in/blogs/blog/maintaining-your-ro-water-purifier"),
     "geyser": ("Voltas: annual geyser maintenance checklist", "https://www.voltas.com/blogs/articles/annual-maintenance-checklist-geyser"),
     "geyser_hard": ("Bajaj Finserv: service every 6 months where water is hard",
                     "https://www.bajajfinserv.in/why-should-you-get-your-water-heater-serviced"),
@@ -42,7 +42,7 @@ SOURCES = {
     "sofa": ("NoBroker: professional sofa cleaning every 6-12 months, more often with pets or kids",
              "https://www.nobroker.in/blog/professional-sofa-cleaning-services"),
     "washer": ("LG: run the tub-clean cycle about once a month",
-               "https://www.lg.com/ae/support/product-help/CT20076045-20152666099638"),
+               "https://www.lg.com/ae/support/video-tutorials/CT20076046-20152666099638"),
     "tank": ("Sintex: clean water tanks every six months", "https://www.sintexonline.com/?p=21279"),
     "own": ("Your own rhythm, from your answers", ""),
 }
