@@ -28,12 +28,12 @@ def reminders(items: list[care.Item], today: date, horizon_days: int = 365) -> l
 
 def build(items: list[care.Item], today: date) -> str:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Next at home//course prototype//EN", "CALSCALE:GREGORIAN"]
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//My Home//course prototype//EN", "CALSCALE:GREGORIAN"]
     for n, (when, i) in enumerate(reminders(items, today)):
         checks = care.CHECKLIST.get(i.checklist_key or "", [])
         desc = f"{i.why}\n\nA good job includes:\n" + "\n".join(f"- {c}" for c in checks) if checks else i.why
-        desc += "\n\nReminder you set yourself in 'Next at home' (a course prototype). Nothing was booked."
-        lines += ["BEGIN:VEVENT", f"UID:next-at-home-{i.key}-{when:%Y%m%d}-{n}", f"DTSTAMP:{stamp}",
+        desc += "\n\nReminder you set yourself in 'My Home' (a course prototype). Nothing was booked."
+        lines += ["BEGIN:VEVENT", f"UID:my-home-{i.key}-{when:%Y%m%d}-{n}", f"DTSTAMP:{stamp}",
                   f"DTSTART;VALUE=DATE:{when:%Y%m%d}", f"DTEND;VALUE=DATE:{when + timedelta(days=1):%Y%m%d}",
                   f"SUMMARY:{_esc(i.title + (' (due now)' if i.status == care.DUE_NOW else ' (due ' + i.due.strftime('%-d %b') + ')'))}",
                   f"DESCRIPTION:{_esc(desc)}", "TRANSP:TRANSPARENT", "END:VEVENT"]
