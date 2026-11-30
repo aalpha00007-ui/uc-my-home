@@ -288,10 +288,11 @@ with t_ask:
         index = index_for(tuple(df["record_id"]))
         try:
             from engine.llm import Gemini
-            llm = Gemini(rpm=30)
+            # Someone is waiting: Lite models first, 20 s per call, give up after 45 s and show the posts.
+            llm = Gemini(rpm=30, timeout=20, prefer_lite=True, budget=45)
         except Exception:
             llm = None
-        with st.spinner("Finding matching posts and checking the answer..."):
+        with st.spinner("Finding matching posts and checking the answer (up to 45 seconds)..."):
             result = K.answer(question, df, index, llm)
         st.markdown("".join(f"<span class='uc-check {'ok' if ok else 'no'}'>{'✓' if ok else '✗'} {name}: {note}</span>"
                             for name, ok, note in result["gates"]), unsafe_allow_html=True)
