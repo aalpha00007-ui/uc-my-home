@@ -11,12 +11,19 @@ and a screener survey (8 Urban Company customers).
 
 ## What it does
 
-1. **Your home.** City, rented or owned, appliances, and roughly when each job was last done.
-2. **Your next 90 days.** Every item is marked *Due now*, *Due in the next 90 days*, *Not sure*, *Later*, *Not needed*
-   or a habit to do yourself, with the reason and a public source.
-3. **Ask about anything at home.** Something broken, a date, what a good job includes, or whether Urban Company offers
-   it. In English or Hinglish.
-4. **Save your reminders.** A calendar file (.ics) the customer adds to their own calendar.
+1. **Just done.** The job and city. In the Urban Company app these would come from the booking, so the customer types
+   nothing; in the prototype they are two drop-downs.
+2. **What's in your home?** One tap per appliance (AC, water purifier, geyser, chimney, sofa). No dates are asked:
+   anything the customer doesn't know shows as *Not sure*.
+3. **Your next 3.** The three things the home needs next, each marked *Due now*, *Due in the next 90 days* or *Not
+   sure*, with the reason and a public source. Each card asks only the question that changes its own date (when it
+   was last done, hard water on the geyser, pets on the sofa) as one-tap chips. *Remind me* adds that item to the
+   customer's own Google Calendar; *Not needed* hides it. Everything else sits in one section below.
+4. **Ask about anything at home.** Available from the first screen, with no profile: something broken, a date, what a
+   good job includes, or whether Urban Company offers it. In English or Hinglish.
+
+The earlier version asked about 22 questions before showing anything. This one reaches a list in about 4 or 5 taps.
+The care rules, the router and the test sets are unchanged.
 
 ## What it never does
 

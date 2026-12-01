@@ -7,7 +7,9 @@ Start it with:  streamlit run helper/app.py
 import json
 import os
 import sys
+import time
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 if APP_DIR not in sys.path:
@@ -17,14 +19,13 @@ import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
 from core import care, coverage, ics, problems, router, tools  # noqa: E402
-from core.home import CITIES, HOUSEHOLDS, LAST_DONE, RHYTHMS, SALON_RHYTHMS, Home, nice  # noqa: E402
+from core.home import CITIES, RHYTHMS, SALON_RHYTHMS, Home, nice  # noqa: E402
 from core.llm import Gemini  # noqa: E402
 
 CODE_LINK = "https://github.com/aalpha00007-ui/uc-my-home/tree/main/helper"
 ENGINE_LINK = "https://uc-discovery.streamlit.app"
 IST = timezone(timedelta(hours=5, minutes=30))
 TODAY = datetime.now(IST).date()
-WHEN = list(LAST_DONE)
 PILL = {care.DUE_NOW: ("#1e3a8a", "#dbeafe"), care.DUE_SOON: ("#1e3a8a", "#eef4ff"),
         care.NOT_SURE: ("#7c2d12", "#fff1e6"), care.LATER: ("#374151", "#f3f4f6"),
         care.HABIT: ("#374151", "#f3f4f6"), care.NOT_NEEDED: ("#065f46", "#e7f6ef"),
@@ -33,8 +34,7 @@ LAST_BOOKINGS = {"AC service or repair": "ac", "Water purifier (RO) service": "r
                  "Bathroom or kitchen cleaning": "deep_clean", "Full home cleaning": "deep_clean",
                  "Sofa or mattress cleaning": "sofa", "Pest control": "pest", "Chimney cleaning": "chimney",
                  "Salon or spa at home": "salon", "Plumber, electrician or carpenter": None, "Something else": None}
-EXAMPLES = ["My AC isn't cooling", "When should I service my AC?", "Technician says the AC gas is low",
-            "Does UC clean water tanks?", "I can smell gas in the kitchen", "geyser garam nahi kar raha"]
+EXAMPLES = ["geyser garam nahi kar raha", "Does UC clean water tanks?", "I can smell gas in the kitchen"]
 
 st.set_page_config(page_title="My Home · Urban Company prototype", page_icon="🏠", layout="centered")
 st.markdown(
@@ -72,15 +72,113 @@ def models_ready():
     return True
 
 
-def example_home():
-    st.session_state.update({
-        "city": "Pune", "owned": "Rented", "household": "With flatmates", "acs": 2, "ro": True, "geyser": True,
-        "chimney": False, "sofa": True, "pets": False, "pests": False, "hard": "Don't know", "fried": False,
-        "last_booking": "Bathroom or kitchen cleaning", "last_booking_when": "1 month ago",
-        "w_ac": "About a year ago", "w_ro": "5 months ago", "w_geyser": "Never, or I don't remember",
-        "w_sofa": "8 months ago", "w_pest": "Never, or I don't remember", "w_salon": "Never, or I don't remember",
-        "rhythm": "Every 4 months", "salon_rhythm": "No fixed gap", "shown": True})
-    note("filled the example home")
+KIT = {"AC": "ac", "Water purifier": "ro", "Geyser": "geyser", "Kitchen chimney": "chimney", "Fabric sofa": "sofa"}
+# One-tap answers to "when was it last done?", mapped onto the answers the care rules already understand.
+QUICK_WHEN = {"This month": "This month", "~3 months": "3 months ago", "~6 months": "6 months ago",
+              "~1 year": "About a year ago", "Over a year": "More than a year ago",
+              "Don't know": "Never, or I don't remember"}
+DATED = ["ac", "ro", "geyser", "chimney", "sofa", "deep_clean"]
+DEFAULTS = {"job": "Bathroom or kitchen cleaning", "city": "Pune", "kit": ["AC", "Water purifier", "Geyser"],
+            "rhythm": "Every 4 months", "owned_p": "Rented"}
+
+
+def build_home(city: str, booked_key: str | None, kit: list) -> Home:
+    """The home from the few taps the customer made. Anything not tapped stays unknown, so it shows as Not sure."""
+    s = st.session_state
+    have = {KIT[k] for k in kit} | ({booked_key} if booked_key in KIT.values() else set())
+    last = {}
+    for key in DATED + ["pest", "salon"]:
+        last[key] = QUICK_WHEN.get(s.get(f"w_{key}") or "", "Never, or I don't remember")
+    if booked_key:
+        last[booked_key] = "This month"
+    who = s.get("sofa_who")
+    return Home(city=city, owned=s.get("owned_p") == "Owned",
+                household="Family with kids" if who == "Small kids" else "With flatmates",
+                acs=1 if "ac" in have else 0, has_ro="ro" in have, has_geyser="geyser" in have,
+                has_chimney="chimney" in have, has_fabric_sofa="sofa" in have, has_pets=who == "Pets",
+                pests_seen=s.get("pests_p") == "Yes", hard_water=s.get("hard") or "Don't know",
+                cooks_fried=s.get("fried_p") == "Yes" and "chimney" in have,
+                deep_clean_rhythm=s.get("rhythm") or "Every 4 months",
+                salon_rhythm=s.get("salon_rhythm") or "No fixed gap", last=last)
+
+
+def gcal_link(i: care.Item) -> str | None:
+    """A Google Calendar 'add event' link for one item. It opens the customer's own calendar; nothing is sent."""
+    rem = ics.reminders([i], TODAY)
+    if not rem:
+        return None
+    when = rem[0][0]
+    details = (f"{i.why}\n\nA reminder you set yourself in My Home (a course prototype). Nothing was booked.")
+    return ("https://calendar.google.com/calendar/render?action=TEMPLATE"
+            f"&text={quote('My Home: ' + i.title)}&dates={when:%Y%m%d}/{when + timedelta(days=1):%Y%m%d}"
+            f"&details={quote(details)}")
+
+
+def dismiss(key: str):
+    st.session_state.setdefault("dismissed", set()).add(key)
+    note("marked not needed", item=key)
+
+
+def undismiss(key: str):
+    st.session_state.setdefault("dismissed", set()).discard(key)
+
+
+def refine(i: care.Item, booked_key: str | None):
+    """The one or two quick questions that change this item's date, asked on its own card."""
+    if i.key in DATED:
+        if i.key == booked_key:
+            st.caption("Last done: this month (the job you just had).")
+        else:
+            st.pills("Last done?", list(QUICK_WHEN), key=f"w_{i.key}")
+    if i.key == "geyser":
+        st.pills("White marks on taps (hard water)?", ["Yes", "No", "Don't know"], key="hard")
+    elif i.key == "sofa":
+        st.pills("Pets or small kids at home?", ["Pets", "Small kids", "Neither"], key="sofa_who")
+    elif i.key == "chimney":
+        st.pills("Lots of frying?", ["Yes", "No"], key="fried_p")
+    elif i.key == "deep_clean":
+        st.pills("How often do you like one?", list(RHYTHMS), key="rhythm")
+    elif i.key == "pest":
+        st.pills("Seen pests this month?", ["Yes", "No"], key="pests_p")
+        if st.session_state.get("pests_p") == "Yes":
+            st.pills("Last treatment?", list(QUICK_WHEN), key="w_pest")
+    elif i.key == "tank":
+        st.pills("Your home is", ["Rented", "Owned"], key="owned_p")
+
+
+def card(i: care.Item, booked_key: str | None):
+    dismissed = i.key in st.session_state.get("dismissed", set())
+    with st.container(border=True):
+        when = f" · by {nice(i.due)}" if i.due and i.status in (care.DUE_SOON, care.LATER) else ""
+        st.markdown(f"**{i.title}**{pill(i.status)}<span class='src'>{when}</span>", unsafe_allow_html=True)
+        st.markdown(i.why)
+        if i.signs:
+            st.markdown("Signs to check: " + "; ".join(tools.lc_first(s) for s in i.signs) + ".")
+        if i.who == "A professional":
+            section = coverage.find(i.title)[1]
+            if section:
+                st.caption(f"On Urban Company: {section}")
+        else:
+            st.caption(f"Who: {i.who}")
+        refine(i, booked_key)
+        link = gcal_link(i) if not dismissed else None
+        cols = iter(st.columns([1, 1, 2]))
+        if link:
+            next(cols).link_button("Remind me", link, width="stretch")
+        if dismissed:
+            st.caption("You marked this not needed.")
+            next(cols).button("Undo", key=f"undo_{i.key}", on_click=undismiss, args=(i.key,), width="stretch")
+        elif i.status in (care.DUE_NOW, care.DUE_SOON, care.NOT_SURE, care.LATER):
+            next(cols).button("Not needed", key=f"nn_{i.key}", on_click=dismiss, args=(i.key,), width="stretch")
+        if i.checklist_key in care.CHECKLIST or i.source[0]:
+            with st.expander("What a good job includes · source"):
+                for line in care.CHECKLIST.get(i.checklist_key or "", []):
+                    st.markdown(f"- {line}")
+                if i.source[1]:
+                    st.markdown(f"<span class='src'>Source: <a href='{i.source[1]}' target='_blank'>{i.source[0]}</a>"
+                                "</span>", unsafe_allow_html=True)
+                elif i.source[0]:
+                    st.markdown(f"<span class='src'>Source: {i.source[0]}</span>", unsafe_allow_html=True)
 
 
 def queue_question(q: str):
@@ -186,177 +284,91 @@ st.info("**Course project prototype.** Built for a product management course; no
         "It never books, cancels or contacts anyone, never shows prices, and your answers stay in this browser "
         "session.")
 st.title("My Home")
-st.caption("A job just got done. What does your home need next, and what doesn't it? Tell it about your home: it "
-           "shows the next 90 days, explains every date, and answers questions about anything at home.")
+st.caption("A job just got done. Tap what's in your home to see what it needs in the next 90 days, and why. "
+           "Ask about anything at home, any time.")
 models_ready()
 try_tab, about_tab = st.tabs(["Try the prototype", "Behind the prototype"])
 
 # ================================================================== try the prototype
 with try_tab:
-    st.subheader("① Your home")
-    st.caption("Two minutes. Approximate answers are fine. Nothing here is saved.")
-    st.button("Fill an example home (for a quick look)", on_click=example_home)
+    for k, v in DEFAULTS.items():
+        st.session_state.setdefault(k, v)
+    st.session_state.setdefault("t0", time.time())
 
-    c1, c2, c3 = st.columns(3)
-    city = c1.selectbox("City", list(CITIES), key="city")
-    owned = c2.radio("Your home is", ["Rented", "Owned"], horizontal=True, key="owned") == "Owned"
-    household = c3.selectbox("Who lives there", HOUSEHOLDS, index=1, key="household")
+    # ---------------------------------------------------------- 1. the job just done, and what's in the home
+    with st.container(border=True):
+        st.markdown("**✓ Just done**")
+        c1, c2 = st.columns(2)
+        job = c1.selectbox("Your Urban Company job", list(LAST_BOOKINGS), key="job")
+        city = c2.selectbox("City", list(CITIES), key="city")
+        st.caption("In the Urban Company app these come from your booking, so there's nothing to type.")
+        booked_key = LAST_BOOKINGS[job]
+        if booked_key == "salon":
+            st.pills("How often do you like a salon visit? (optional)", list(SALON_RHYTHMS), key="salon_rhythm")
 
-    c1, c2 = st.columns(2)
-    last_booking = c1.selectbox("Your last Urban Company booking", list(LAST_BOOKINGS), key="last_booking")
-    last_when = c2.selectbox("When was it done?", WHEN, index=1, key="last_booking_when")
-    booked_key = LAST_BOOKINGS[last_booking]
-
-    st.markdown("**What's in your home**")
-    c1, c2, c3 = st.columns(3)
-    acs = c1.number_input("Number of ACs", 0, 8, 1, key="acs")
-    has_ro = c1.checkbox("Water purifier (RO)", True, key="ro")
-    has_geyser = c2.checkbox("Geyser", True, key="geyser")
-    has_chimney = c2.checkbox("Kitchen chimney", False, key="chimney")
-    has_sofa = c3.checkbox("Fabric sofa", True, key="sofa")
-    has_pets = c3.checkbox("Pets", False, key="pets")
-    c1, c2, c3 = st.columns(3)
-    pests = c1.checkbox("Seen pests this month", False, key="pests")
-    fried = c2.checkbox("Lots of frying at home", False, key="fried", disabled=not has_chimney)
-    hard = c3.selectbox("Hard water (white marks on taps)?", ["Don't know", "Yes", "No"], key="hard")
-
-    st.markdown("**When was each last done?** (by anyone, on any app or locally)")
-    asks = [("ac", "AC service", acs > 0), ("ro", "RO check-up", has_ro), ("geyser", "Geyser check-up", has_geyser),
-            ("chimney", "Chimney technician clean", has_chimney), ("sofa", "Sofa deep clean", has_sofa),
-            ("deep_clean", "Bathroom & kitchen deep clean", True), ("pest", "Pest treatment", True),
-            ("salon", "Salon or grooming at home", True)]
-    last = {}
-    cols = st.columns(2)
-    shown_asks = [a for a in asks if a[2]]
-    for n, (key, label, _) in enumerate(shown_asks):
-        if key == booked_key:
-            cols[n % 2].selectbox(label, [last_when], key=f"lock_{key}", disabled=True,
-                                  help="From your last booking above")
-            last[key] = last_when
-        else:
-            last[key] = cols[n % 2].selectbox(label, WHEN, index=len(WHEN) - 1, key=f"w_{key}")
-    c1, c2 = st.columns(2)
-    rhythm = c1.selectbox("How often do you like a deep clean?", list(RHYTHMS), index=2, key="rhythm")
-    salon_rhythm = c2.selectbox("How often do you like a salon visit?", list(SALON_RHYTHMS), index=3,
-                                key="salon_rhythm")
-
-    home = Home(city=city, owned=owned, household=household, acs=int(acs), has_ro=has_ro, has_geyser=has_geyser,
-                has_chimney=has_chimney, has_fabric_sofa=has_sofa, has_pets=has_pets, pests_seen=pests,
-                hard_water=hard, cooks_fried=fried and has_chimney, deep_clean_rhythm=rhythm,
-                salon_rhythm=salon_rhythm, last=last)
-
+    st.markdown("**What's in your home?**")
+    kit = st.pills("What's in your home?", list(KIT), selection_mode="multi", key="kit",
+                   label_visibility="collapsed") or []
     if st.button("Show my next 90 days", type="primary"):
         st.session_state["shown"] = True
-        note("showed the care list", city=city, last_booking=last_booking)
+        note("showed the care list", job=job, city=city, appliances=", ".join(kit),
+             seconds_from_start=round(time.time() - st.session_state["t0"]))
+    st.caption("No dates needed. Every item you don't know says **Not sure**; tap a date on any card to sharpen it.")
+
+    home = build_home(city, booked_key, kit)
 
     if st.session_state.get("shown"):
         items = care.care_list(home, TODAY)
-        c = care.counts(items)
-        st.subheader("② Your next 90 days")
-        m = st.columns(4)
-        m[0].metric("Due now", c[care.DUE_NOW])
-        m[1].metric("In 90 days", c[care.DUE_SOON])
-        m[2].metric("Not sure", c[care.NOT_SURE])
-        m[3].metric("Not needed", c[care.NOT_NEEDED])
-        st.caption("Every date comes with its reason. If you can't remember when something was done, it says "
-                   "**Not sure** and lists signs to check, rather than telling you to book.")
+        dismissed = st.session_state.setdefault("dismissed", set())
+        open_items = [i for i in items if i.key not in dismissed]
+        top = [i for i in open_items if i.status in (care.DUE_NOW, care.DUE_SOON, care.NOT_SURE)][:3]
+        rest = [i for i in items if i not in top]
 
-        def card(i: care.Item):
-            with st.container(border=True):
-                when = ""
-                if i.due and i.status in (care.DUE_SOON, care.LATER):
-                    when = f" · by {nice(i.due)}"
-                st.markdown(f"**{i.title}**{pill(i.status)}<span class='src'>{when}</span>", unsafe_allow_html=True)
-                st.markdown(i.why)
-                if i.signs:
-                    st.markdown("Signs to check: " + "; ".join(tools.lc_first(s) for s in i.signs) + ".")
-                bits = [f"Who: {i.who}"]
-                if i.who == "A professional":
-                    key, section = coverage.find(i.title)
-                    if section:
-                        bits.append(f"On Urban Company: {section}")
-                st.caption(" · ".join(bits))
-                if i.checklist_key in care.CHECKLIST:
-                    with st.expander("What a good job includes"):
-                        for line in care.CHECKLIST[i.checklist_key]:
-                            st.markdown(f"- {line}")
-                if i.source[1]:
-                    st.markdown(f"<span class='src'>Source: <a href='{i.source[1]}' target='_blank'>{i.source[0]}</a>"
-                                "</span>", unsafe_allow_html=True)
-                elif i.source[0]:
-                    st.markdown(f"<span class='src'>Source: {i.source[0]}</span>", unsafe_allow_html=True)
-
-        top = [i for i in items if i.status in (care.DUE_NOW, care.DUE_SOON, care.NOT_SURE)]
+        st.subheader("Your next 3")
         if not top:
             st.success("Nothing needs doing in the next 90 days. That's a fine answer: you don't need to book anything.")
         for i in top:
-            card(i)
-        rest = {"Later": [i for i in items if i.status == care.LATER],
-                "Habits you can do yourself": [i for i in items if i.status == care.HABIT],
-                "Not needed, or not your job": [i for i in items if i.status in (care.NOT_NEEDED, care.ASK_OTHERS)]}
-        for label, group in rest.items():
-            if group:
-                with st.expander(f"{label} ({len(group)})"):
-                    for i in group:
-                        card(i)
-
-        # ---------------------------------------------------------- ask
-        st.subheader("③ Ask about anything at home")
-        st.caption("Something broken, a date, what a technician should do, or whether Urban Company offers it. "
-                   "English or Hinglish.")
-        for row in (EXAMPLES[:3], EXAMPLES[3:]):
-            ex = st.columns(3)
-            for n, q in enumerate(row):
-                ex[n].button(q, key=f"ex_{q}", width="stretch", on_click=queue_question, args=(q,))
-        with st.form("ask_form", clear_on_submit=False, border=False):
-            text = st.text_input("Your question", key="ask_text", placeholder="e.g. bathroom tap drips even when it's closed")
-            sent = st.form_submit_button("Ask")
-        if (sent or st.session_state.pop("run_ask", False)) and st.session_state.get("ask_text", "").strip():
-            answer(st.session_state["ask_text"].strip(), home)
-
-        decision = st.session_state.get("last_decision")
-        if decision is not None:
-            if decision.unsure:
-                st.markdown("I'm not sure what you need. **Which is closest?**")
-                opts = st.columns(len(router.ASKABLE))
-                for n, tool in enumerate(router.ASKABLE):
-                    if opts[n].button(router.TOOLS[tool], key=f"pick_{tool}", width="stretch"):
-                        answer(st.session_state["last_text"], home, forced=tool)
-                        st.rerun()
-            elif st.session_state.get("last_answer") is not None:
-                render_answer(st.session_state["last_answer"], decision)
-                f1, f2, _ = st.columns([1.4, 1.8, 2])
-                if f1.button("👍 Right answer", key=f"up_{len(st.session_state['log'])}"):
-                    note("rated the answer", rating="right", tool=decision.tool)
-                    st.toast("Thanks, noted for the test.")
-                if f2.button("👎 Not what I asked", key=f"down_{len(st.session_state['log'])}"):
-                    note("rated the answer", rating="wrong", tool=decision.tool)
-                    st.toast("Thanks, noted for the test.")
-
-        # ---------------------------------------------------------- reminders
-        st.subheader("④ Save your reminders")
-        rem = ics.reminders(items, TODAY)
-        if rem:
-            st.dataframe(pd.DataFrame([{"Reminder on": nice(d), "For": i.title, "Status": i.status} for d, i in rem]),
-                         hide_index=True, width="stretch")
-            if st.download_button("Download calendar file (.ics)", ics.build(items, TODAY),
-                                  file_name="my-home.ics", mime="text/calendar"):
+            card(i, booked_key)
+        with st.expander(f"Everything else ({len(rest)})"):
+            for i in rest:
+                card(i, booked_key)
+            rem = ics.reminders(items, TODAY)
+            if rem and st.download_button("Download all reminders (.ics)", ics.build(items, TODAY),
+                                          file_name="my-home.ics", mime="text/calendar"):
                 note("downloaded reminders", count=len(rem))
-            st.caption("Opens in Google Calendar, Apple Calendar or Outlook. Each reminder comes a week before the "
-                       "date, with the reason and the good-job checklist. Nothing is sent: only you have this file.")
-        else:
-            st.caption("No dated reminders for the next 12 months.")
 
-        with st.expander("Test notes (for user testing)"):
-            done = st.radio("Could you finish the task?", ["Yes", "Partly", "No"], horizontal=True, key="t_done")
-            surprise = st.text_input("Anything surprising or confusing?", key="t_note")
-            if st.button("Save note"):
-                note("tester note", finished=done, comment=surprise)
-                st.toast("Saved in this session.")
-            notes = pd.DataFrame(st.session_state.get("notes", []))
-            if not notes.empty:
-                st.dataframe(notes, hide_index=True, width="stretch")
-                st.download_button("Download test notes (.csv)", notes.to_csv(index=False), "test-notes.csv", "text/csv")
+    # ---------------------------------------------------------- 2. ask, from the first screen
+    st.subheader("Something wrong at home?")
+    st.caption("Ask in English or Hinglish: something broken, a date, what a good job includes, or whether Urban "
+               "Company does it. No profile needed.")
+    ex = st.columns(len(EXAMPLES))
+    for n, q in enumerate(EXAMPLES):
+        ex[n].button(q, key=f"ex_{q}", width="stretch", on_click=queue_question, args=(q,))
+    with st.form("ask_form", clear_on_submit=False, border=False):
+        text = st.text_input("Your question", key="ask_text", placeholder="bathroom tap drips even when it's closed")
+        sent = st.form_submit_button("Ask")
+    if (sent or st.session_state.pop("run_ask", False)) and st.session_state.get("ask_text", "").strip():
+        answer(st.session_state["ask_text"].strip(), home)
+
+    decision = st.session_state.get("last_decision")
+    if decision is not None:
+        if decision.unsure:
+            st.markdown("I'm not sure what you need. **Which is closest?**")
+            opts = st.columns(len(router.ASKABLE))
+            for n, tool in enumerate(router.ASKABLE):
+                if opts[n].button(router.TOOLS[tool], key=f"pick_{tool}", width="stretch"):
+                    answer(st.session_state["last_text"], home, forced=tool)
+                    st.rerun()
+        elif st.session_state.get("last_answer") is not None:
+            render_answer(st.session_state["last_answer"], decision)
+            f1, f2, _ = st.columns([1.4, 1.8, 2])
+            if f1.button("👍 Right answer", key=f"up_{len(st.session_state['log'])}"):
+                note("rated the answer", rating="right", tool=decision.tool)
+                st.toast("Thanks, noted for the test.")
+            if f2.button("👎 Not what I asked", key=f"down_{len(st.session_state['log'])}"):
+                note("rated the answer", rating="wrong", tool=decision.tool)
+                st.toast("Thanks, noted for the test.")
+
 
 # ================================================================== behind the prototype
 with about_tab:
@@ -372,9 +384,10 @@ with about_tab:
         f"Evidence: the [discovery engine]({ENGINE_LINK}) and a screener survey of 11 people (8 Urban Company "
         "customers).")
     st.markdown(
-        "**What it does instead:** it turns what the customer tells it into a 90-day list with a reason for every "
-        "date, says plainly what isn't needed, answers questions about anything at home, and lets the customer "
-        "save reminders to their own calendar.")
+        "**What it does instead:** after a job, the customer taps what's in their home (the job and city come from "
+        "the booking) and sees the three things their home needs next, each with a reason. Anything they don't know "
+        "says Not sure; one tap on a card sharpens the date. It says plainly what isn't needed, answers questions "
+        "about anything at home from the first screen, and adds a reminder to the customer's own calendar.")
 
     st.subheader("What it never does")
     st.markdown("| Rule from the brief | How the prototype keeps it |\n|---|---|\n"
@@ -457,3 +470,16 @@ with about_tab:
         st.markdown(f"- [{name}]({url})")
     st.caption(f"Code: [{CODE_LINK}]({CODE_LINK}). With GEMINI_API_KEY in the app's secrets, Gemini routes "
                "questions and the trained model is the backup; the same safety and scope rules run first either way.")
+
+    st.subheader("Test notes (for user testing)")
+    st.caption("A running record of this session: when the list was shown, how many seconds it took from opening "
+               "the app, cards marked not needed, questions asked and ratings. It stays in this browser session.")
+    done = st.radio("Could you finish the task?", ["Yes", "Partly", "No"], horizontal=True, key="t_done")
+    surprise = st.text_input("Anything surprising or confusing?", key="t_note")
+    if st.button("Save note"):
+        note("tester note", finished=done, comment=surprise)
+        st.toast("Saved in this session.")
+    notes = pd.DataFrame(st.session_state.get("notes", []))
+    if not notes.empty:
+        st.dataframe(notes, hide_index=True, width="stretch")
+        st.download_button("Download test notes (.csv)", notes.to_csv(index=False), "test-notes.csv", "text/csv")
