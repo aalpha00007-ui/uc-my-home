@@ -112,7 +112,7 @@ elif lens == "Nothing went wrong":
     df = df[df["nothing_wrong"]]
 
 top = st.columns(5)
-top[0].metric("Posts collected", f"{len(rec):,}")
+top[0].metric("Unique posts collected", f"{len(rec):,}", help="After removing repeats from the 5,087 posts the n8n run collected")
 top[1].metric("Home-service candidates", f"{(rec['status'] == 'Candidate').sum():,}")
 top[2].metric("Labelled by AI and checked", f"{df_all['passed'].sum():,}")
 top[3].metric("Core repeat evidence", f"{(df_all['passed'] & df_all['core']).sum():,}")
