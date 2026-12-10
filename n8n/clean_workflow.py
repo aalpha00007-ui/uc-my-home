@@ -146,9 +146,16 @@ class Cleaner:
         for node in wf.get("nodes", []):
             node = dict(node)
             where = f"node '{node.get('name', '?')}'"
-            creds = node.pop("credentials", None)
-            if creds:
-                self.log(where, "removed saved-credential link (" + ", ".join(creds) + ")")
+            creds = node.pop("credentials", None) or {}
+            # keep entries that point to nothing personal, e.g. n8n's managed AI credits
+            # ({"id": null, "name": "", "__aiGatewayManaged": true})
+            keep = {k: v for k, v in creds.items()
+                    if isinstance(v, dict) and not v.get("id") and not v.get("name")}
+            dropped = [k for k in creds if k not in keep]
+            if keep:
+                node["credentials"] = keep
+            if dropped:
+                self.log(where, "removed saved-credential link (" + ", ".join(dropped) + ")")
             node.pop("webhookId", None)
             node["parameters"] = self.walk(node.get("parameters", {}), where)
             nodes.append(node)
@@ -160,6 +167,7 @@ class Cleaner:
 
 def still_suspicious(text):
     hits = set()
+    text = re.sub(r"https?://[^\s\"'?]+", " ", text)  # file names in public links are not keys
     for m in LOOKS_LIKE_KEY.finditer(text):
         s = m.group(0)
         if not s.startswith(("PASTE_YOUR_", "REMOVED_")):
