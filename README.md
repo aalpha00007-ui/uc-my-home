@@ -6,6 +6,7 @@ A discovery engine built on public customer feedback. It looks at why Urban Comp
 - **`app.py`** is the Streamlit dashboard. Its tabs are Where to act, Research questions, Came back vs lost, Segments, Ask the data, Browse posts, Quality checks and Method. Live at https://uc-discovery.streamlit.app.
 - **`helper/`** is the **My Home** prototype built from these findings (see `helper/README.md`), live at https://uc-my-home.streamlit.app.
 - **`AI_EVIDENCE_LOG.md`** records every place AI was used, how each output was checked and what changed as a result.
+- **`n8n/`** is the n8n workflow behind the first collection run, with keys and personal details taken out so anyone can import it and open every node (see `n8n/README.md`).
 - **`mvp/`** is an earlier prototype (Make it right), kept for the record. It was dropped because it relied on offers, fee waivers and redos, which the brief rules out (step 7 below).
 
 The `data/` folder ships with the n8n run from 24 Nov 2026 already imported: 4,503 posts, with 892 of them coded by Gemini and re-checked by the code gates. The dashboard therefore works straight away, and every new `run.py` run adds to that data.
@@ -78,12 +79,13 @@ engine/analysis.py   every number on the dashboard
 engine/ask.py        grounded Q&A with four gates
 engine/golden.py     blind golden set + template
 scripts/import_n8n_seed.py   one-off import of the n8n run
+n8n/                 the n8n workflow from that first run, safe to import
 ```
 
 ## How I built it
 
 1. **Read the brief and wrote the research questions** into a codebook (`engine/config.py`): what customers expect after a job, what triggers the next need, who they turn to, why they do or don't book again, and the unmet needs behind it.
-2. **First collection run in n8n** (21–24 Nov 2026): Play Store, App Store, Reddit through Google, Google Search and YouTube, India only, with Gemini labelling each post. That run gave 4,503 posts, 892 of them labelled.
+2. **First collection run in n8n** (21–24 Nov 2026): YouTube, Play Store, App Store, Urban Company's investor reports, Trustpilot, Reddit, Google Search, social media, complaint sites and Quora, India only, with Gemini labelling each post. That run gave 4,503 posts, 892 of them labelled. The workflow is in [`n8n/`](n8n/README.md).
 3. **Moved to a Python pipeline and this dashboard** (26 Nov 2026) so the work can be re-run, checked and shared: imported the n8n run, mapped its free-text answers onto the codebook (audit table in Quality checks), and added the code quality gates and the retry-then-reject rule.
 4. **Analysed the labelled posts in code**: came back vs lost, segments, the repeat-booking tree and the unmet-need score with editable weights.
 5. **Set up the golden set**: 20 posts picked at random across sources for me to label by hand and compare with the AI.

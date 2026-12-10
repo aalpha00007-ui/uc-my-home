@@ -5,3 +5,5 @@ __pycache__/
 data/cache/
 data/seed/*.xlsx
 .streamlit/secrets.toml
+# raw n8n downloads still hold keys; only the cleaned copy is committed
+n8n/raw/
