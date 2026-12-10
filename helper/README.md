@@ -72,7 +72,7 @@ closing the tab.
 ## Checks
 
 ```
-python -m pytest -q tests      # 40 tests
+python -m pytest -q tests      # 43 tests
 python eval/run_eval.py        # care-list checks, plus the removed ask box's routing evals; writes eval/report.json
 ```
 

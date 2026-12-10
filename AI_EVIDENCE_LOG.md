@@ -103,7 +103,7 @@ Care-list checks where the honest answer is "nothing to book": 7/7 passed. Gemin
 customer's answers or the season; an unknown date says "Not sure" and lists signs to check, never "Due"; pest control
 appears only if pests were seen; jobs usually done by the landlord or society point there. Every interval matches the
 public page it cites. Care-list checks where the honest answer is "nothing to book" or "not sure": 9/9 passed
-(`helper/eval/report.json`); 40 unit tests pass.
+(`helper/eval/report.json`); 43 unit tests pass.
 
 **What the 10 Dec test pass changed** (627 runs over every job, city, appliance set and answer, plus a click-through
 on desktop and phone; no crashes):
@@ -118,6 +118,11 @@ on desktop and phone; no crashes):
 - Test notes now log *Remind me* taps, calendar downloads, card answers and custom rhythms, and "Could you finish the
   task?" no longer defaults to *Yes*.
 - New checks for each fix were added to `helper/tests/test_core.py` and `helper/eval/run_eval.py`.
+- Three answers were pre-selected before the customer tapped anything: *Every 4 months* for deep cleans, *Rented* for
+  the water tank, and AC, water purifier and geyser under *What's in your home?*. All three now start empty. With no
+  rhythm picked, the deep-clean card gives no date and asks for one instead of using 4 months; the tank card doesn't
+  assume rented; and the chimney and sofa cards no longer say "lighter cooking" or "a home like yours" until the
+  customer answers. 3 new unit tests cover this.
 
 ## 4. Limits
 

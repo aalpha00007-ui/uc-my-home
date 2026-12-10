@@ -40,19 +40,19 @@ SALON_RHYTHMS = {"Every 4 weeks": 28, "Every 6 weeks": 42, "Every 8 weeks": 56, 
 @dataclass
 class Home:
     city: str = "Delhi NCR"
-    owned: bool = False
+    owned: bool | None = None               # None = not answered (rent or own)
     household: str = "With flatmates"
     acs: int = 1
     has_ro: bool = True
     has_geyser: bool = True
     has_chimney: bool = False
     has_fabric_sofa: bool = True
-    has_pets: bool = False
+    has_pets: bool | None = None            # None = "Pets or small kids?" not answered
     pests_seen: bool | None = False         # None = not asked yet
     has_washer: bool = True
     hard_water: str = "Don't know"          # "Yes", "No", "Don't know"
-    cooks_fried: bool = False
-    deep_clean_rhythm: str = "Every 4 months"
+    cooks_fried: bool | None = None         # None = "Lots of frying?" not answered
+    deep_clean_rhythm: str | None = None    # None = not answered; we don't pick a rhythm for the customer
     salon_rhythm: str = "No fixed gap"
     last: dict = field(default_factory=dict)  # care key -> answer from LAST_DONE
 

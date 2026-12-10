@@ -205,9 +205,13 @@ def chimney_items(home: Home, today: date) -> list[Item]:
                         "Check these signs before booking one.", signs=SIGNS["chimney"], source=SOURCES["chimney"],
                         checklist_key="chimney"))
     else:
-        why = (f"Last technician clean {home.last['chimney'].lower()}. With "
-               f"{'a lot of frying, every 3 months' if home.cooks_fried else 'lighter cooking, about every 4 months'}"
-               " is enough (Croma: every 3–4 months).")
+        if home.cooks_fried is None:     # not answered: say both, don't claim how they cook
+            why = (f"Last technician clean {home.last['chimney'].lower()}. About every 4 months is enough with "
+                   "lighter cooking, every 3 with a lot of frying (Croma: every 3–4 months); tap below if you fry a lot.")
+        else:
+            why = (f"Last technician clean {home.last['chimney'].lower()}. With "
+                   f"{'a lot of frying, every 3 months' if home.cooks_fried else 'lighter cooking, about every 4 months'}"
+                   " is enough (Croma: every 3–4 months).")
         out.append(by_date("chimney", TITLES["chimney"], last + timedelta(days=days), today, why,
                            source=SOURCES["chimney"], checklist_key="chimney"))
     return out
@@ -238,21 +242,30 @@ def sofa_item(home: Home, today: date) -> Item:
                     "first.", signs=SIGNS["sofa"], source=SOURCES["sofa"], checklist_key="sofa")
     gap = {122: "every 3–4 months", 365: "once a year"}[days]
     why = f"Last deep clean {home.last['sofa'].lower()}. {gap.capitalize()} is enough {reason}."
+    if home.has_pets is None and not home.kids:      # not answered: say both, don't claim who lives there
+        why = (f"Last deep clean {home.last['sofa'].lower()}. Once a year is enough without pets or small kids, "
+               "every 3–4 months with them; tap below if you have either.")
     return by_date("sofa", TITLES["sofa"], last + timedelta(days=days), today, why, source=SOURCES["sofa"],
                    checklist_key="sofa")
 
 
 def deep_clean_item(home: Home, today: date) -> Item:
-    r = home.deep_clean_rhythm
-    custom = re.fullmatch(r"Every (\d+) months?", r)
+    r = home.deep_clean_rhythm          # None = the customer hasn't said how often they like one
+    custom = re.fullmatch(r"Every (\d+) months?", r or "")
     days = RHYTHMS[r] if r in RHYTHMS else (round(int(custom[1]) * 30.5) if custom else None)
-    if days is None:
+    if r and days is None:
         return Item("deep_clean", TITLES["deep_clean"], NOT_NEEDED, "You said you deep clean only when it's needed, "
                     "so there's no date to track.", source=SOURCES["own"], checklist_key="deep_clean")
     last = months_ago(home.last.get("deep_clean"), today)
     if last is None:
         return Item("deep_clean", TITLES["deep_clean"], NOT_SURE, f"{unknown(home, 'deep_clean', 'deep clean')} "
                     "Check these signs first.", signs=SIGNS["deep_clean"], source=SOURCES["own"], checklist_key="deep_clean")
+    if days is None:
+        # Date known, rhythm not given: no date until they pick one (rule 4: their rhythm, not one we invent).
+        return Item("deep_clean", TITLES["deep_clean"], NOT_SURE, f"Last deep clean "
+                    f"{home.last['deep_clean'].lower()}. Tap how often you like one to get a date for the next; until "
+                    "then, check these signs.", signs=SIGNS["deep_clean"], source=SOURCES["own"],
+                    checklist_key="deep_clean")
     why = (f"Last deep clean {home.last['deep_clean'].lower()}, and you like one "
            f"{home.deep_clean_rhythm.lower()}.")
     return by_date("deep_clean", TITLES["deep_clean"], last + timedelta(days=days), today, why, source=SOURCES["own"],
@@ -295,12 +308,15 @@ def care_list(home: Home, today: date) -> list[Item]:
         items.append(Item("washer", TITLES["washer"], HABIT, "About once a month, run the tub-clean cycle (or a hot "
                           "empty wash) to stop smells and residue. No visit needed.", who="You",
                           source=SOURCES["washer"], checklist_key="washer"))
-    items.append(Item("tank", TITLES["tank"], ASK_OTHERS,
-                      ("Every 6 months is the usual guide. In most apartments the society does this; ask them "
-                       "first. If you arrange it yourself, Urban Company lists water tank cleaning under Plumber "
-                       "in many cities." if home.owned else
-                       "Every 6 months is the usual guide, but in a rented home this is your landlord's or "
-                       "society's job, not yours."), who="Your society or landlord", source=SOURCES["tank"]))
+    tank_why = ("Every 6 months is the usual guide. In most apartments the society or the landlord does this. Tap "
+                "below to say whether you rent or own." if home.owned is None else
+                "Every 6 months is the usual guide. In most apartments the society does this; ask them "
+                "first. If you arrange it yourself, Urban Company lists water tank cleaning under Plumber "
+                "in many cities." if home.owned else
+                "Every 6 months is the usual guide, but in a rented home this is your landlord's or "
+                "society's job, not yours.")
+    items.append(Item("tank", TITLES["tank"], ASK_OTHERS, tank_why, who="Your society or landlord",
+                      source=SOURCES["tank"]))
     return sorted(items, key=lambda i: (i.rank, i.due or date.max))
 
 

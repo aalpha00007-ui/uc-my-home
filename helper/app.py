@@ -60,8 +60,9 @@ QUICK_WHEN = {"This month": "This month", "~3 months": "3 months ago", "~6 month
               "~1 year": "About a year ago", "Over a year": "More than a year ago",
               "Don't know": "Never, or I don't remember"}
 DATED = ["ac", "ro", "geyser", "chimney", "sofa", "deep_clean"]
-DEFAULTS = {"job": "Bathroom or kitchen cleaning", "city": "Pune", "kit": ["AC", "Water purifier", "Geyser"],
-            "rhythm": "Every 4 months", "rhythm_months": 5, "owned_p": "Rented"}
+# Only the booking's own fields start filled in (in the real app they come from the booking). Every answer about
+# the home starts empty: a pre-tapped chip would be an answer the customer never gave.
+DEFAULTS = {"job": "Bathroom or kitchen cleaning", "city": "Pune", "rhythm_months": 5}
 
 
 def build_home(city: str, booked_key: str | None, kit: list) -> Home:
@@ -76,17 +77,18 @@ def build_home(city: str, booked_key: str | None, kit: list) -> Home:
     if booked_key:
         last[booked_key] = "This month"
     who = s.get("sofa_who")
-    rhythm = s.get("rhythm") or "Every 4 months"
+    rhythm = s.get("rhythm")             # None until tapped: the care list doesn't guess one
     if rhythm == CUSTOM:
         n = int(s.get("rhythm_months") or 5)
         rhythm = f"Every {n} month" + ("" if n == 1 else "s")
-    return Home(city=city, owned=s.get("owned_p") == "Owned",
+    yes_no = {"Yes": True, "No": False}
+    return Home(city=city, owned={"Owned": True, "Rented": False}.get(s.get("owned_p")),
                 household="Family with kids" if who == "Small kids" else "With flatmates",
                 acs=1 if "ac" in have else 0, has_ro="ro" in have, has_geyser="geyser" in have,
                 has_chimney="chimney" in have, has_fabric_sofa="sofa" in have, has_washer="washer" in have,
-                has_pets=who == "Pets", pests_seen={"Yes": True, "No": False}.get(s.get("pests_p")),
+                has_pets=None if who is None else who == "Pets", pests_seen=yes_no.get(s.get("pests_p")),
                 hard_water=s.get("hard") or "Don't know",
-                cooks_fried=s.get("fried_p") == "Yes" and "chimney" in have,
+                cooks_fried=yes_no.get(s.get("fried_p")) if "chimney" in have else False,
                 deep_clean_rhythm=rhythm,
                 salon_rhythm=s.get("salon_rhythm") or "No fixed gap", last=last)
 
@@ -258,6 +260,9 @@ with try_tab:
         rest = [i for i in items if i not in top]
 
         st.subheader("Your next 3")
+        if not kit:
+            st.caption("Nothing tapped under *What's in your home?* yet, so only home-wide items are shown. "
+                       "Tap your appliances above to add them.")
         if not top:
             st.success("Nothing needs doing in the next 90 days. That's a fine answer: you don't need to book anything.")
         for i in top:

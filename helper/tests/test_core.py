@@ -117,6 +117,32 @@ def test_rented_water_tank_points_to_landlord():
     assert item.status == care.ASK_OTHERS and "landlord" in item.why
 
 
+# ---------- unanswered questions: nothing pre-picked, nothing claimed
+def test_deep_clean_rhythm_not_given_means_no_date():
+    # Just had a deep clean but hasn't said how often they like one: no invented 4-month date.
+    item = next(i for i in care.care_list(Home(last={"deep_clean": "This month"}), TODAY) if i.key == "deep_clean")
+    assert item.status == care.NOT_SURE and item.due is None and "how often" in item.why
+    assert not ics.reminders([item], TODAY)
+    # Once they pick one, the date follows it.
+    picked = Home(deep_clean_rhythm="Every 4 months", last={"deep_clean": "This month"})
+    assert status(picked, "deep_clean") == care.LATER
+    assert status(Home(deep_clean_rhythm="Every 2 months", last={"deep_clean": "This month"}), "deep_clean") == \
+        care.DUE_SOON
+
+
+def test_tank_does_not_assume_rented_or_owned():
+    item = next(i for i in care.care_list(Home(), TODAY) if i.key == "tank")
+    assert item.status == care.ASK_OTHERS and "rented home" not in item.why and "rent or own" in item.why
+
+
+def test_chimney_and_sofa_do_not_claim_unanswered_answers():
+    chimney = next(i for i in care.care_list(Home(has_chimney=True, last={"chimney": "1 month ago"}), TODAY)
+                   if i.key == "chimney")
+    assert "With lighter cooking" not in chimney.why and "tap below" in chimney.why
+    sofa = next(i for i in care.care_list(Home(last={"sofa": "4 months ago"}), TODAY) if i.key == "sofa")
+    assert "a home like yours" not in sofa.why and "tap below" in sofa.why
+
+
 def test_every_item_has_a_reason():
     for i in care.care_list(Home(has_chimney=True, last={"ac": "1 month ago"}), TODAY):
         assert len(i.why) > 20
