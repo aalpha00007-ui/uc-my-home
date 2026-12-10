@@ -11,6 +11,8 @@ Intervals come from public guidance (makers' manuals and care guides), listed in
 """
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -224,7 +226,9 @@ def sofa_item(home: Home, today: date) -> Item:
 
 
 def deep_clean_item(home: Home, today: date) -> Item:
-    days = RHYTHMS.get(home.deep_clean_rhythm)
+    r = home.deep_clean_rhythm
+    custom = re.fullmatch(r"Every (\d+) months?", r)
+    days = RHYTHMS[r] if r in RHYTHMS else (round(int(custom[1]) * 30.5) if custom else None)
     if days is None:
         return Item("deep_clean", TITLES["deep_clean"], NOT_NEEDED, "You said you deep clean only when it's needed, "
                     "so there's no date to track.", source=SOURCES["own"], checklist_key="deep_clean")

@@ -52,6 +52,12 @@ PROBLEMS = [
             ["ac smells bad", "ac musty smell", "ac se badbu aa rahi hai", "smell when ac starts"],
             ["Rinse the filters and dry them fully", "Run the AC on Fan mode for 10 minutes after use to dry the coil"],
             ["The smell stays after cleaning the filters"], "AC technician", "ac", "maybe", "ac"),
+    Problem("sofa_smell", "Sofa or mattress smells musty",
+            ["sofa smells bad", "sofa se badbu aa rahi hai", "mattress smells", "couch smells musty", "gadde se smell aa rahi hai"],
+            ["Open windows and let it dry in sunlight for a few hours", "Sprinkle baking soda, leave 2 hours, then vacuum",
+             "Check for damp patches or spills underneath"],
+            ["The smell stays after airing and vacuuming", "You see mould or a stain that keeps spreading"],
+            "Sofa and mattress cleaning professional", "sofa", "maybe", "sofa"),
     Problem("ac_remote", "AC won't respond to the remote",
             ["ac remote not working", "ac not turning on with remote", "remote se ac on nahi ho raha"],
             ["Change the remote's batteries", "Check the AC's own MCB or plug switch is on",
@@ -176,16 +182,21 @@ THING = {
     "fan_slow": r"\bfan\b|pankha", "mcb_trips": r"mcb|trip\w*|bijli", "door_loose": r"hinge|cupboard|wardrobe|almirah",
     "door_lock": r"\block\b|\bkey\b", "cockroaches": r"cockroach|roach", "bed_bugs": r"bed ?bugs?|khatmal|bites",
     "seepage": r"\bwall|seepage|seelan|damp|deewar", "chimney_weak": r"chimney",
-    "gas_smell": r"\bgas\b|lpg", "sparks": r"spark|socket|switch|wire|shock|current",
+    "sofa_smell": r"sofa|couch|mattress|gadda|gadde", "gas_smell": r"\bgas\b|lpg", "sparks": r"spark|socket|switch|wire|shock|current",
 }
 
 # The symptom some problems are about. Naming the symptom is strong evidence, and for these problems it is needed:
 # an AC that "trips the power" is a tripping problem, not a smell problem, even though both are about the AC.
 SYMPTOM = {
     "ac_smell": r"smell|badbu|bad?boo|odou?r|stink|musty",
+    "sofa_smell": r"smell|badbu|bad?boo|odou?r|stink|musty",
     "mcb_trips": r"\btrip\w*|\bmcb\b|power (goes|went|cuts|is cut|gets cut)|(goes|went|cuts) (off|out)|bijli"
                  r"|light (chali|ja|chal)",
 }
+
+
+# Smell problems differ only by the thing that smells, so naming a different thing counts against them.
+SMELLS = {"ac_smell", "sofa_smell"}
 
 
 @lru_cache(maxsize=1)
@@ -215,7 +226,7 @@ def match(text: str, k: int = 2) -> list[tuple[str, float]]:
         symptom_hit = bool(symptom and re.search(symptom, t))
         if key in named:
             best[key] = min(1.0, best[key] + 0.30)
-        elif named and not symptom_hit:   # any appliance can trip the power, so naming one doesn't count against it
+        elif named and (not symptom_hit or key in SMELLS):   # any appliance can trip the power, so naming one doesn't count against it
             best[key] = max(0.0, best[key] - 0.20)
         if symptom:
             best[key] = min(1.0, best[key] + 0.35) if symptom_hit else max(0.0, best[key] - 0.30)
