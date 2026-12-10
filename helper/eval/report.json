@@ -43,6 +43,10 @@
       "passed": true
     },
     {
+      "case": "No dates, inside the AC summer window (10 Feb): AC is Not sure, not Due",
+      "passed": true
+    },
+    {
       "case": "No pests seen",
       "passed": true
     },
@@ -60,6 +64,10 @@
     },
     {
       "case": "AC serviced in October covers the coming summer",
+      "passed": true
+    },
+    {
+      "case": "Pest control just done, pests question not answered",
       "passed": true
     }
   ],

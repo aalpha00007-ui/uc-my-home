@@ -17,15 +17,39 @@ def status(home, key, today=TODAY):
 
 # ---------- care list: honest dates, no invented needs
 def test_unknown_dates_are_not_sure_not_due():
-    h = Home(last={})
-    for key in ("ro", "geyser", "sofa", "deep_clean"):
-        assert status(h, key) == care.NOT_SURE
+    for h in (Home(has_chimney=True, last={}), Home(has_chimney=True, last={k: "Never, or I don't remember" for k in
+                                                       ("ac", "ro", "geyser", "chimney", "sofa", "deep_clean")})):
+        for key in ("ac", "ro", "geyser", "chimney", "sofa", "deep_clean"):
+            assert status(h, key) == care.NOT_SURE, key
+    # also inside the summer window, when a known date would be due now
+    assert status(Home(city="Bengaluru", last={}), "ac", date(2027, 2, 10)) == care.NOT_SURE
+
+
+def test_unknown_ac_says_when_to_check_and_can_be_reminded():
+    ac = next(i for i in care.care_list(Home(city="Pune", last={}), TODAY) if i.key == "ac")
+    assert ac.status == care.NOT_SURE and ac.due == date(2027, 2, 15) and ac.signs
+    assert [i.key for _, i in ics.reminders([ac], TODAY)] == ["ac"]
+
+
+def test_no_answer_is_not_called_dont_remember():
+    item = next(i for i in care.care_list(Home(last={}), TODAY) if i.key == "ro")
+    assert "don't remember" not in item.why and "No date yet" in item.why
+    item = next(i for i in care.care_list(Home(last={"ro": "Never, or I don't remember"}), TODAY) if i.key == "ro")
+    assert "don't remember" in item.why
 
 
 def test_pest_control_only_when_pests_seen():
     assert status(Home(pests_seen=False), "pest") == care.NOT_NEEDED
+    assert status(Home(pests_seen=None), "pest") == care.NOT_NEEDED
     assert status(Home(pests_seen=True), "pest") == care.DUE_NOW
     assert status(Home(pests_seen=True, last={"pest": "1 month ago"}), "pest") == care.NOT_NEEDED
+
+
+def test_just_had_pest_control_doesnt_claim_no_pests():
+    for seen in (None, False, True):
+        item = next(i for i in care.care_list(Home(pests_seen=seen, last={"pest": "This month"}), TODAY)
+                    if i.key == "pest")
+        assert item.status == care.NOT_NEEDED and "haven't seen" not in item.why and "this month" in item.why
 
 
 def test_ac_window_depends_on_city():
@@ -45,9 +69,9 @@ def test_ac_inside_window_is_due_now():
     assert status(Home(city="Bengaluru", last={"ac": "About a year ago"}), "ac", date(2027, 2, 10)) == care.DUE_NOW
 
 
-def test_ro_due_six_months_after_last():
-    item = next(i for i in care.care_list(Home(last={"ro": "5 months ago"}), TODAY) if i.key == "ro")
-    assert item.status == care.DUE_SOON
+def test_ro_due_a_year_after_last():   # KENT: new filters about once a year
+    assert status(Home(last={"ro": "5 months ago"}), "ro") == care.LATER
+    assert status(Home(last={"ro": "About a year ago"}), "ro") == care.DUE_NOW
 
 
 def test_hard_water_halves_geyser_gap():
@@ -57,9 +81,25 @@ def test_hard_water_halves_geyser_gap():
     assert status(hard, "geyser") == care.DUE_NOW
 
 
-def test_pets_shorten_sofa_gap():
+def test_pets_or_kids_shorten_sofa_gap():   # NoBroker: every 3-4 months with pets or kids, else 6-12 months
     assert status(Home(has_pets=True, last={"sofa": "4 months ago"}), "sofa") == care.DUE_NOW
+    assert status(Home(household="Family with kids", last={"sofa": "4 months ago"}), "sofa") == care.DUE_NOW
     assert status(Home(has_pets=False, last={"sofa": "4 months ago"}), "sofa") == care.LATER
+
+
+def test_chimney_gap_follows_croma():   # technician clean every 3-4 months
+    assert status(Home(has_chimney=True, cooks_fried=True, last={"chimney": "3 months ago"}), "chimney") == care.DUE_NOW
+    assert status(Home(has_chimney=True, cooks_fried=False, last={"chimney": "3 months ago"}), "chimney") == care.DUE_SOON
+
+
+def test_washer_tip_only_with_a_washing_machine():
+    assert "washer" not in [i.key for i in care.care_list(Home(has_washer=False), TODAY)]
+    assert "washer" in [i.key for i in care.care_list(Home(has_washer=True), TODAY)]
+
+
+def test_one_ac_is_not_called_1_ac():
+    item = next(i for i in care.care_list(Home(last={"ac": "This month"}), TODAY) if i.key == "ac")
+    assert "Your AC had" in item.why
 
 
 def test_salon_only_with_customers_rhythm():
@@ -146,6 +186,12 @@ def test_due_answer_uses_the_home():
 
 
 # ---------- calendar file
+def test_calendar_lines_are_folded():
+    h = Home(city="Bengaluru", last={"ac": "About a year ago", "ro": "5 months ago"})
+    text = ics.build(care.care_list(h, TODAY), TODAY)
+    assert max(len(line.encode()) for line in text.split("\r\n")) <= 75
+
+
 def test_calendar_file_has_only_dated_items():
     h = Home(city="Bengaluru", pests_seen=False, last={"ac": "About a year ago", "ro": "5 months ago"})
     items = care.care_list(h, TODAY)

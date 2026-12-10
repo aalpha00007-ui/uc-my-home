@@ -21,6 +21,7 @@ from core import care, coverage, ics, tools  # noqa: E402
 from core.home import CITIES, RHYTHMS, SALON_RHYTHMS, Home, nice  # noqa: E402
 
 CODE_LINK = "https://github.com/aalpha00007-ui/uc-my-home/tree/main/helper"
+LOG_LINK = "https://github.com/aalpha00007-ui/uc-my-home/blob/main/AI_EVIDENCE_LOG.md"
 ENGINE_LINK = "https://uc-discovery.streamlit.app"
 IST = timezone(timedelta(hours=5, minutes=30))
 TODAY = datetime.now(IST).date()
@@ -52,7 +53,8 @@ def pill(status: str) -> str:
 
 
 CUSTOM = "Custom"
-KIT = {"AC": "ac", "Water purifier": "ro", "Geyser": "geyser", "Kitchen chimney": "chimney", "Fabric sofa": "sofa"}
+KIT = {"AC": "ac", "Water purifier": "ro", "Geyser": "geyser", "Kitchen chimney": "chimney", "Fabric sofa": "sofa",
+       "Washing machine": "washer"}
 # One-tap answers to "when was it last done?", mapped onto the answers the care rules already understand.
 QUICK_WHEN = {"This month": "This month", "~3 months": "3 months ago", "~6 months": "6 months ago",
               "~1 year": "About a year ago", "Over a year": "More than a year ago",
@@ -68,7 +70,9 @@ def build_home(city: str, booked_key: str | None, kit: list) -> Home:
     have = {KIT[k] for k in kit} | ({booked_key} if booked_key in KIT.values() else set())
     last = {}
     for key in DATED + ["pest", "salon"]:
-        last[key] = QUICK_WHEN.get(s.get(f"w_{key}") or "", "Never, or I don't remember")
+        answer = s.get(f"w_{key}")
+        if answer:                       # no tap = no answer, which the care list words differently from "Don't know"
+            last[key] = QUICK_WHEN[answer]
     if booked_key:
         last[booked_key] = "This month"
     who = s.get("sofa_who")
@@ -79,8 +83,9 @@ def build_home(city: str, booked_key: str | None, kit: list) -> Home:
     return Home(city=city, owned=s.get("owned_p") == "Owned",
                 household="Family with kids" if who == "Small kids" else "With flatmates",
                 acs=1 if "ac" in have else 0, has_ro="ro" in have, has_geyser="geyser" in have,
-                has_chimney="chimney" in have, has_fabric_sofa="sofa" in have, has_pets=who == "Pets",
-                pests_seen=s.get("pests_p") == "Yes", hard_water=s.get("hard") or "Don't know",
+                has_chimney="chimney" in have, has_fabric_sofa="sofa" in have, has_washer="washer" in have,
+                has_pets=who == "Pets", pests_seen={"Yes": True, "No": False}.get(s.get("pests_p")),
+                hard_water=s.get("hard") or "Don't know",
                 cooks_fried=s.get("fried_p") == "Yes" and "chimney" in have,
                 deep_clean_rhythm=rhythm,
                 salon_rhythm=s.get("salon_rhythm") or "No fixed gap", last=last)
@@ -92,9 +97,10 @@ def gcal_link(i: care.Item) -> str | None:
     if not rem:
         return None
     when = rem[0][0]
-    details = (f"{i.why}\n\nA reminder you set yourself in My Home (a course prototype). Nothing was booked.")
+    signs = ("\n\nSigns to check: " + "; ".join(i.signs) + ".") if i.signs else ""
+    details = (f"{i.why}{signs}\n\nA reminder you set yourself in My Home (a course prototype). Nothing was booked.")
     return ("https://calendar.google.com/calendar/render?action=TEMPLATE"
-            f"&text={quote('My Home: ' + i.title)}&dates={when:%Y%m%d}/{when + timedelta(days=1):%Y%m%d}"
+            f"&text={quote('My Home: ' + ics.summary(i))}&dates={when:%Y%m%d}/{when + timedelta(days=1):%Y%m%d}"
             f"&details={quote(details)}")
 
 
@@ -105,6 +111,29 @@ def dismiss(key: str):
 
 def undismiss(key: str):
     st.session_state.setdefault("dismissed", set()).discard(key)
+    note("undid not needed", item=key)
+
+
+def toggle_remind(i: care.Item):
+    """First tap on Remind me: log it and show the calendar choices (Google, or Apple / Outlook)."""
+    open_ = st.session_state.setdefault("remind_open", set())
+    if i.key in open_:
+        open_.discard(i.key)
+    else:
+        open_.add(i.key)
+        note("tapped remind me", item=i.key, status=i.status)
+
+
+def answered(widget_key: str, item: str):
+    """Log a one-tap answer on a card, so test notes show which cards people sharpen."""
+    value = st.session_state.get(widget_key)
+    note("answered a card question", item=item, question=widget_key, answer="(cleared)" if value is None else value)
+
+
+def keep_months():
+    """Copy the custom number to a key Streamlit doesn't clear, so it survives switching rhythms and back."""
+    st.session_state["rhythm_months"] = st.session_state["rhythm_months_w"]
+    note("set a custom rhythm", months=st.session_state["rhythm_months"])
 
 
 def refine(i: care.Item, booked_key: str | None):
@@ -113,29 +142,38 @@ def refine(i: care.Item, booked_key: str | None):
         if i.key == booked_key:
             st.caption("Last done: this month (the job you just had).")
         else:
-            st.pills("Last done?", list(QUICK_WHEN), key=f"w_{i.key}")
+            ask("Last done?", list(QUICK_WHEN), f"w_{i.key}", i.key)
     if i.key == "geyser":
-        st.pills("White marks on taps (hard water)?", ["Yes", "No", "Don't know"], key="hard")
+        ask("White marks on taps (hard water)?", ["Yes", "No", "Don't know"], "hard", i.key)
     elif i.key == "sofa":
-        st.pills("Pets or small kids at home?", ["Pets", "Small kids", "Neither"], key="sofa_who")
+        ask("Pets or small kids at home?", ["Pets", "Small kids", "Neither"], "sofa_who", i.key)
     elif i.key == "chimney":
-        st.pills("Lots of frying?", ["Yes", "No"], key="fried_p")
+        ask("Lots of frying?", ["Yes", "No"], "fried_p", i.key)
     elif i.key == "deep_clean":
-        st.pills("How often do you like one?", list(RHYTHMS) + [CUSTOM], key="rhythm")
+        ask("How often do you like one?", list(RHYTHMS) + [CUSTOM], "rhythm", i.key)
         if st.session_state.get("rhythm") == CUSTOM:
-            st.number_input("Every how many months?", min_value=1, max_value=24, step=1, key="rhythm_months")
+            st.number_input("Every how many months?", min_value=1, max_value=24, step=1, key="rhythm_months_w",
+                            value=int(st.session_state.get("rhythm_months") or 5), on_change=keep_months)
     elif i.key == "pest":
-        st.pills("Seen pests this month?", ["Yes", "No"], key="pests_p")
-        if st.session_state.get("pests_p") == "Yes":
-            st.pills("Last treatment?", list(QUICK_WHEN), key="w_pest")
+        if booked_key == "pest":
+            st.caption("Last treatment: this month (the job you just had).")
+        else:
+            ask("Seen pests this month?", ["Yes", "No"], "pests_p", i.key)
+            if st.session_state.get("pests_p") == "Yes":
+                ask("Last treatment?", list(QUICK_WHEN), "w_pest", i.key)
     elif i.key == "tank":
-        st.pills("Your home is", ["Rented", "Owned"], key="owned_p")
+        ask("Your home is", ["Rented", "Owned"], "owned_p", i.key)
+
+
+def ask(label: str, options: list, widget_key: str, item: str):
+    st.pills(label, options, key=widget_key, on_change=answered, args=(widget_key, item))
 
 
 def card(i: care.Item, booked_key: str | None):
     dismissed = i.key in st.session_state.get("dismissed", set())
     with st.container(border=True):
-        when = f" · by {nice(i.due)}" if i.due and i.status in (care.DUE_SOON, care.LATER) else ""
+        when = (f" · by {nice(i.due)}" if i.due and i.status in (care.DUE_SOON, care.LATER) else
+                f" · check before {nice(i.due)}" if i.due and i.status == care.NOT_SURE else "")
         st.markdown(f"**{i.title}**{pill(i.status)}<span class='src'>{when}</span>", unsafe_allow_html=True)
         st.markdown(i.why)
         if i.signs:
@@ -150,12 +188,21 @@ def card(i: care.Item, booked_key: str | None):
         link = gcal_link(i) if not dismissed else None
         cols = iter(st.columns([1, 1, 2]))
         if link:
-            next(cols).link_button("Remind me", link, width="stretch")
+            next(cols).button("Remind me", key=f"rm_{i.key}", on_click=toggle_remind, args=(i,), width="stretch",
+                              type="primary" if i.key in st.session_state.get("remind_open", set()) else "secondary")
         if dismissed:
             st.caption("You marked this not needed.")
             next(cols).button("Undo", key=f"undo_{i.key}", on_click=undismiss, args=(i.key,), width="stretch")
         elif i.status in (care.DUE_NOW, care.DUE_SOON, care.NOT_SURE, care.LATER):
             next(cols).button("Not needed", key=f"nn_{i.key}", on_click=dismiss, args=(i.key,), width="stretch")
+        if link and i.key in st.session_state.get("remind_open", set()):
+            when = ics.reminders([i], TODAY)[0][0]
+            st.caption(f"Add a reminder for {nice(when)} to your own calendar. Nothing is booked or sent.")
+            c1, c2, _ = st.columns([1, 1, 2])
+            c1.link_button("Google Calendar", link, width="stretch")
+            c2.download_button("Apple / Outlook", ics.build([i], TODAY), file_name=f"my-home-{i.key}.ics",
+                               mime="text/calendar", key=f"ics_{i.key}", width="stretch",
+                               on_click=note, args=("downloaded one reminder",), kwargs={"item": i.key})
         if i.checklist_key in care.CHECKLIST or i.source[0]:
             with st.expander("What a good job includes · source"):
                 for line in care.CHECKLIST.get(i.checklist_key or "", []):
@@ -250,8 +297,40 @@ with about_tab:
                 "| No discounts, offers or price changes | Shows no prices or offers |\n"
                 "| Doesn't scrape Urban Company | Service names were read by hand from the public website on "
                 f"{coverage.CHECKED} |\n"
-                "| Doesn't push services people don't need | 'Not sure' instead of 'Due' when dates are unknown; pest "
-                "control only if pests are seen; 'Not needed' shown openly |")
+                "| Doesn't push services people don't need | 'Not sure' instead of 'Due' when a date is unknown (seasonal "
+                "jobs say when to check the signs); pest control only if pests are seen; 'Not needed' shown openly |")
+
+    st.subheader("How AI was used")
+    st.markdown(
+        "AI reads and labels; code counts and decides. No number or due date here was written by a model.\n\n"
+        "- **Finding the problem.** Gemini labelled 892 public posts (app stores, YouTube, Reddit, Google, review sites) "
+        "on 16 fields in the [discovery engine](" + ENGINE_LINK + "). Code checked every label: allowed values only, "
+        "a word-for-word quote from the post, no contradictions. 875 passed and 17 were rejected and left out. "
+        "A 20-post golden set measured agreement with my own labels (kappa 0.89 on relevance).\n"
+        "- **An ask box we built, tested and removed.** An earlier version let customers type a question. Safety "
+        "and booking rules ran first, then Gemini picked one of four answers, with a small trained text model as "
+        "backup. On 20 held-out questions Gemini picked the right answer 20/20. A blind Hinglish test caught 0 of 2 "
+        "safety cases until Hinglish words were added to the rules (2/2 after). It was removed on 10 Dec 2026 to "
+        "keep the prototype to one job, what's due next; the code and test sets stay in the repo.\n"
+        "- **Why the care list itself uses no AI.** Every date has to come from the customer's answers and a public "
+        "source, so the list is written as plain rules that can be checked line by line. A model guessing dates "
+        "would break the promise not to push services. 9 checks where the honest answer is 'nothing to book' or "
+        "'not sure' all pass.\n\n"
+        f"Full record, with every check and what it changed: [AI evidence log]({LOG_LINK}).")
+
+    st.subheader("How we'd know it works")
+    st.markdown(
+        "| | Metric | Why |\n|---|---|---|\n"
+        "| **North star** | Share of customers who book another service within 90 days of a completed job | "
+        "The goal in the brief |\n"
+        "| **Leading** | Share who open My Home after a job and set at least one reminder | Shows the list is "
+        "useful before 90 days have passed |\n"
+        "| **Leading** | Share who answer at least one card question | Shows people trust it enough to sharpen it |\n"
+        "| **Guardrail** | 'Not needed' taps per list shown | If this climbs, the list is suggesting things people "
+        "don't need |\n"
+        "| **Guardrail** | Rating of the next job booked from a reminder | A reminder must not lead to worse jobs |\n\n"
+        "**Test:** customers who finish a job get My Home or don't, at random (50/50). Compare the 90-day repeat "
+        "rate, with every metric and guardrail fixed before launch.")
 
     st.subheader("Where the dates come from")
     for name, url in {v[0]: v[1] for v in care.SOURCES.values() if v[1]}.items():
@@ -259,12 +338,14 @@ with about_tab:
     st.caption(f"Code: [{CODE_LINK}]({CODE_LINK}).")
 
     st.subheader("Test notes (for user testing)")
-    st.caption("A running record of this session: when the list was shown, how many seconds it took from opening "
-               "the app, cards marked not needed and custom rhythms. It stays in this browser session.")
-    done = st.radio("Could you finish the task?", ["Yes", "Partly", "No"], horizontal=True, key="t_done")
+    st.caption("A running record of this session: when the list was shown and how many seconds that took from "
+               "opening the app, each card question answered, Remind me taps and calendar downloads, cards marked not "
+               "needed (and undone), and rhythm choices. It stays in this browser session: download it before closing "
+               "the tab.")
+    done = st.radio("Could you finish the task?", ["Yes", "Partly", "No"], horizontal=True, key="t_done", index=None)
     surprise = st.text_input("Anything surprising or confusing?", key="t_note")
     if st.button("Save note"):
-        note("tester note", finished=done, comment=surprise)
+        note("tester note", finished=done or "not answered", comment=surprise)
         st.toast("Saved in this session.")
     notes = pd.DataFrame(st.session_state.get("notes", []))
     if not notes.empty:

@@ -48,7 +48,8 @@ class Home:
     has_chimney: bool = False
     has_fabric_sofa: bool = True
     has_pets: bool = False
-    pests_seen: bool = False
+    pests_seen: bool | None = False         # None = not asked yet
+    has_washer: bool = True
     hard_water: str = "Don't know"          # "Yes", "No", "Don't know"
     cooks_fried: bool = False
     deep_clean_rhythm: str = "Every 4 months"

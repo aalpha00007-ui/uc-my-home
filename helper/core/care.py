@@ -2,8 +2,8 @@
 
 Rules that keep it honest (and keep it from nudging people into services they don't need):
   1. Nothing is marked due without a reason built from the customer's own answers or their city's season.
-  2. If the customer can't remember when something was last done, it is "Not sure", with signs to check,
-     never "Due".
+  2. If we don't know when something was last done (the customer hasn't said, or can't remember), it is
+     "Not sure", with signs to check, never "Due". Seasonal jobs say when to check, not that they are due.
   3. Pest control is only suggested when the customer has seen pests.
   4. Salon and deep cleaning follow the customer's own rhythm, not a rule we invent.
   5. Jobs that are usually the society's or landlord's are pointed there.
@@ -32,7 +32,7 @@ SOURCES = {
                 "https://www.vijaysales.com/blog-listing/how-often-should-one-service-an-ac"),
     "ac_check": ("CEEW: 10-step guide to maintaining room ACs (what a technician should do)",
                  "https://www.ceew.in/sites/all/themes/ceew/images/CEEW-10-step-guide-to-maintain-room-ACs-16Aug19.pdf"),
-    "ro": ("KENT: sediment and carbon filters need changing about every 12 months",
+    "ro": ("KENT: replace the filters about once a year (at most every 12 months)",
            "https://www.kent.co.in/blogs/blog/maintaining-your-ro-water-purifier"),
     "geyser": ("Voltas: annual geyser maintenance checklist", "https://www.voltas.com/blogs/articles/annual-maintenance-checklist-geyser"),
     "geyser_hard": ("Bajaj Finserv: service every 6 months where water is hard",
@@ -41,7 +41,7 @@ SOURCES = {
                 "https://www.croma.com/unboxed/how-to-clean-a-chimney"),
     "pest": ("HiCare: how often a home needs general pest control (3-6 months, by risk)",
              "https://hicare.in/blogs/home-pest-control/how-often-should-you-get-general-pest-control-for-your-home"),
-    "sofa": ("NoBroker: professional sofa cleaning every 6-12 months, more often with pets or kids",
+    "sofa": ("NoBroker: professional sofa cleaning every 6-12 months, every 3-4 months with pets or kids",
              "https://www.nobroker.in/blog/professional-sofa-cleaning-services"),
     "washer": ("LG: run the tub-clean cycle about once a month",
                "https://www.lg.com/ae/support/video-tutorials/CT20076046-20152666099638"),
@@ -93,7 +93,7 @@ CHECKLIST = {
 
 TITLES = {"ac": "AC service", "ac_filter": "Wash the AC filters", "ro": "Water purifier check-up",
           "geyser": "Geyser check-up", "chimney": "Chimney deep clean", "chimney_filter": "Wash the chimney filters",
-          "pest": "Pest control", "sofa": "Sofa deep clean", "deep_clean": "Bathroom & kitchen deep clean",
+          "pest": "Pest control", "sofa": "Sofa deep clean", "deep_clean": "Home deep clean",
           "salon": "Salon visit", "washer": "Washing-machine tub clean", "tank": "Water tank cleaning"}
 
 
@@ -114,6 +114,13 @@ class Item:
         return ORDER.index(self.status)
 
 
+def unknown(home: Home, key: str, what: str) -> str:
+    """Why an item has no date. 'Don't know' is the customer's answer; a missing answer is not."""
+    if home.last.get(key):
+        return f"You don't remember when the last {what} was."
+    return f"No date yet for the last {what}: tap when it was done."
+
+
 def by_date(key, title, due, today, why, **kw) -> Item:
     if due <= today:
         status = DUE_NOW
@@ -129,20 +136,26 @@ def ac_item(home: Home, today: date) -> Item:
     last = months_ago(home.last.get("ac"), today)
     src = SOURCES["ac_year"]
     window = f"{nice(start)} – {nice(end)}"
-    n = f"{home.acs} AC{'s' if home.acs > 1 else ''}"
+    n = "AC" if home.acs <= 1 else f"{home.acs} ACs"
     if last and (start - last).days <= 200:
         return Item("ac", TITLES["ac"], NOT_NEEDED, f"Your {n} had a service {home.last['ac'].lower()}, which covers "
                     f"this coming summer. The next one is due before summer after that.", source=src, checklist_key="ac")
-    if today.month in COOLING_MONTHS and today > end:
-        if last is None:
-            return Item("ac", TITLES["ac"], NOT_SURE, "It's the cooling season and you don't remember the last "
-                        "service. Book only if you notice one of these signs.", signs=SIGNS["ac"], source=src,
+    if last is None:
+        # Unknown date: never "Due". Say when to check, and remind the customer then if they want.
+        if today.month in COOLING_MONTHS and today > end:
+            return Item("ac", TITLES["ac"], NOT_SURE, f"It's the cooling season. {unknown(home, 'ac', 'service')} "
+                        "Book only if you notice one of these signs.", signs=SIGNS["ac"], source=src,
                         checklist_key="ac")
+        check_by = max(start, today)
+        return Item("ac", TITLES["ac"], NOT_SURE, f"Makers advise one service a year, just before summer. In "
+                    f"{home.city} that's {window}. {unknown(home, 'ac', 'service')} Before then, check these signs "
+                    "and book only if you see one.", due=check_by, signs=SIGNS["ac"], source=src, checklist_key="ac")
+    if today.month in COOLING_MONTHS and today > end:
         if (today - last).days > 365:
             return Item("ac", TITLES["ac"], DUE_NOW, f"It's the cooling season and the last service was "
                         f"{home.last['ac'].lower()}, over a year ago.", due=today, source=src, checklist_key="ac")
-    when = "you don't remember the last one" if last is None else f"the last one was {home.last['ac'].lower()}"
-    why = (f"Makers advise one service a year, just before summer. In {home.city} that's {window}; {when}.")
+    why = (f"Makers advise one service a year, just before summer. In {home.city} that's {window}; the last one was "
+           f"{home.last['ac'].lower()}.")
     it = by_date("ac", TITLES["ac"], start, today, why, source=src, checklist_key="ac")
     if today >= start:
         it.status, it.due = DUE_NOW, today
@@ -152,12 +165,13 @@ def ac_item(home: Home, today: date) -> Item:
 def ro_item(home: Home, today: date) -> Item:
     last = months_ago(home.last.get("ro"), today)
     if last is None:
-        return Item("ro", TITLES["ro"], NOT_SURE, "You don't remember the last check-up. Filters wear out at "
+        return Item("ro", TITLES["ro"], NOT_SURE, f"{unknown(home, 'ro', 'check-up')} Filters wear out at "
                     "different speeds depending on your water, so check these signs first.", signs=SIGNS["ro"],
                     source=SOURCES["ro"], checklist_key="ro")
-    why = (f"Last check-up {home.last['ro'].lower()}. A check-up every 6 months catches worn filters; filters "
-           f"themselves are changed only when your model's schedule or a TDS test says so.")
-    return by_date("ro", TITLES["ro"], last + timedelta(days=182), today, why, source=SOURCES["ro"], checklist_key="ro")
+    why = (f"Last check-up {home.last['ro'].lower()}. KENT advises new filters about once a year; sooner only if a "
+           f"TDS test or one of the signs says so.")
+    return by_date("ro", TITLES["ro"], last + timedelta(days=365), today, why, signs=SIGNS["ro"],
+                   source=SOURCES["ro"], checklist_key="ro")
 
 
 def geyser_item(home: Home, today: date) -> Item:
@@ -166,7 +180,7 @@ def geyser_item(home: Home, today: date) -> Item:
     src = SOURCES["geyser_hard"] if hard else SOURCES["geyser"]
     last = months_ago(home.last.get("geyser"), today)
     if last is None:
-        return Item("geyser", TITLES["geyser"], NOT_SURE, "You don't remember the last check-up. Once a year is "
+        return Item("geyser", TITLES["geyser"], NOT_SURE, f"{unknown(home, 'geyser', 'check-up')} Once a year is "
                     "the usual guide; book only if you notice one of these signs.", signs=SIGNS["geyser"],
                     source=src, checklist_key="geyser")
     why = f"Last check-up {home.last['geyser'].lower()}. " + (
@@ -184,16 +198,16 @@ def chimney_items(home: Home, today: date) -> list[Item]:
     out = [Item("chimney_filter", TITLES["chimney_filter"], HABIT, "Every 2–3 weeks, soak the filters in hot "
                 "soapy water. This keeps suction strong and pushes the technician visit further away.", who="You",
                 source=SOURCES["chimney"])]
-    days = 122 if home.cooks_fried else 183
+    days = 91 if home.cooks_fried else 122
     last = months_ago(home.last.get("chimney"), today)
     if last is None:
-        out.append(Item("chimney", TITLES["chimney"], NOT_SURE, "You don't remember the last technician clean. "
+        out.append(Item("chimney", TITLES["chimney"], NOT_SURE, f"{unknown(home, 'chimney', 'technician clean')} "
                         "Check these signs before booking one.", signs=SIGNS["chimney"], source=SOURCES["chimney"],
                         checklist_key="chimney"))
     else:
         why = (f"Last technician clean {home.last['chimney'].lower()}. With "
-               f"{'a lot of frying, every 3–4 months' if home.cooks_fried else 'lighter cooking, about every 6 months'}"
-               " is enough.")
+               f"{'a lot of frying, every 3 months' if home.cooks_fried else 'lighter cooking, about every 4 months'}"
+               " is enough (Croma: every 3–4 months).")
         out.append(by_date("chimney", TITLES["chimney"], last + timedelta(days=days), today, why,
                            source=SOURCES["chimney"], checklist_key="chimney"))
     return out
@@ -201,25 +215,28 @@ def chimney_items(home: Home, today: date) -> list[Item]:
 
 def pest_item(home: Home, today: date) -> Item:
     last = months_ago(home.last.get("pest"), today)
+    if last and (today - last).days < 90:
+        return Item("pest", TITLES["pest"], NOT_NEEDED, f"You had a treatment {home.last['pest'].lower()}. If pests "
+                    "come back, check that booking in the app before paying for a new one: many treatments include a "
+                    "follow-up visit or a protection period.", source=SOURCES["pest"], checklist_key="pest")
+    if home.pests_seen is None:
+        return Item("pest", TITLES["pest"], NOT_NEEDED, "Only needed if you've seen cockroaches or other pests. "
+                    "Seen any this month? Tap below.", source=SOURCES["pest"], checklist_key="pest")
     if not home.pests_seen:
         return Item("pest", TITLES["pest"], NOT_NEEDED, "You haven't seen cockroaches or other pests, so you don't "
                     "need a treatment. Keep food sealed and drains covered.", source=SOURCES["pest"], checklist_key="pest")
-    if last and (today - last).days < 90:
-        return Item("pest", TITLES["pest"], NOT_NEEDED, f"You had a treatment {home.last['pest'].lower()}. Before "
-                    "paying for a new one, check your last booking in the app: many treatments include a follow-up "
-                    "or a protection period.", source=SOURCES["pest"], checklist_key="pest")
     return Item("pest", TITLES["pest"], DUE_NOW, "You've seen pests at home recently. Treating early stops them "
                 "spreading to other rooms.", due=today, source=SOURCES["pest"], checklist_key="pest")
 
 
 def sofa_item(home: Home, today: date) -> Item:
-    days = 91 if home.has_pets else 183 if home.kids else 365
+    days = 122 if (home.has_pets or home.kids) else 365
     reason = "with pets at home" if home.has_pets else "with kids at home" if home.kids else "for a home like yours"
     last = months_ago(home.last.get("sofa"), today)
     if last is None:
-        return Item("sofa", TITLES["sofa"], NOT_SURE, "You don't remember the last deep clean. Check these signs "
+        return Item("sofa", TITLES["sofa"], NOT_SURE, f"{unknown(home, 'sofa', 'deep clean')} Check these signs "
                     "first.", signs=SIGNS["sofa"], source=SOURCES["sofa"], checklist_key="sofa")
-    gap = {91: "every 3 months", 183: "every 6 months", 365: "once a year"}[days]
+    gap = {122: "every 3–4 months", 365: "once a year"}[days]
     why = f"Last deep clean {home.last['sofa'].lower()}. {gap.capitalize()} is enough {reason}."
     return by_date("sofa", TITLES["sofa"], last + timedelta(days=days), today, why, source=SOURCES["sofa"],
                    checklist_key="sofa")
@@ -234,8 +251,8 @@ def deep_clean_item(home: Home, today: date) -> Item:
                     "so there's no date to track.", source=SOURCES["own"], checklist_key="deep_clean")
     last = months_ago(home.last.get("deep_clean"), today)
     if last is None:
-        return Item("deep_clean", TITLES["deep_clean"], NOT_SURE, "You don't remember the last one. Check these "
-                    "signs first.", signs=SIGNS["deep_clean"], source=SOURCES["own"], checklist_key="deep_clean")
+        return Item("deep_clean", TITLES["deep_clean"], NOT_SURE, f"{unknown(home, 'deep_clean', 'deep clean')} "
+                    "Check these signs first.", signs=SIGNS["deep_clean"], source=SOURCES["own"], checklist_key="deep_clean")
     why = (f"Last deep clean {home.last['deep_clean'].lower()}, and you like one "
            f"{home.deep_clean_rhythm.lower()}.")
     return by_date("deep_clean", TITLES["deep_clean"], last + timedelta(days=days), today, why, source=SOURCES["own"],
@@ -274,9 +291,10 @@ def care_list(home: Home, today: date) -> list[Item]:
     salon = salon_item(home, today)
     if salon:
         items.append(salon)
-    items.append(Item("washer", TITLES["washer"], HABIT, "About once a month, run the tub-clean cycle (or a hot "
-                      "empty wash) to stop smells and residue. No visit needed.", who="You", source=SOURCES["washer"],
-                      checklist_key="washer"))
+    if home.has_washer:
+        items.append(Item("washer", TITLES["washer"], HABIT, "About once a month, run the tub-clean cycle (or a hot "
+                          "empty wash) to stop smells and residue. No visit needed.", who="You",
+                          source=SOURCES["washer"], checklist_key="washer"))
     items.append(Item("tank", TITLES["tank"], ASK_OTHERS,
                       ("Every 6 months is the usual guide. In most apartments the society does this; ask them "
                        "first. If you arrange it yourself, Urban Company lists water tank cleaning under Plumber "

@@ -1,7 +1,7 @@
 # AI Evidence Log · Urban Company repeat bookings
 
 Where AI was used in this project, what it was allowed to do, how each output was checked, and what changed because
-of the checks. Every number here comes from the files in this repo. Last updated 30 Nov 2026.
+of the checks. Every number here comes from the files in this repo. Last updated 10 Dec 2026.
 
 - Discovery engine (dashboard): https://uc-discovery.streamlit.app
 - My Home (MVP): https://uc-my-home.streamlit.app
@@ -16,9 +16,9 @@ model: every count is computed in `engine/analysis.py` or `helper/eval/run_eval.
 | Label posts (discovery engine) | Gemini (n8n run, 24 Nov 2026; `run.py label` for new runs) | Codes each post on 16 fields and copies a word-for-word quote | Invent values outside the codebook, paraphrase quotes, guess city, age or household |
 | Group free-text answers from the n8n run | Claude (in session, seed data only) | Maps 439 free-text answers onto the codebook | Change a label without a logged reason (audit table in the dashboard's Quality checks tab) |
 | Ask the data (dashboard) | Gemini | Answers a question from retrieved posts | Write numbers, make claims without a quote found in a post, answer off-topic questions |
-| Pick a tool (My Home) | Gemini, with a trained text model as backup | Chooses triage, due, checklist or coverage | Handle safety or booking, price and contact requests: rules decide those before any model |
-| Match a problem (My Home) | Trained text model | Matches the customer's words to 24 common problems | Diagnose; it only gives safe checks and says who to call |
-| Build the code and write-ups | Claude (coding assistant) | Wrote code and text with me; commits are co-authored | Produce any figure: figures come from the code above |
+| Pick a tool (My Home ask box, removed 10 Dec 2026) | Gemini, with a trained text model as backup | Chooses triage, due, checklist or coverage | Handle safety or booking, price and contact requests: rules decide those before any model |
+| Match a problem (My Home ask box, removed 10 Dec 2026) | Trained text model | Matches the customer's words to 24 common problems | Diagnose; it only gives safe checks and says who to call |
+| Build, test and write up | Claude (coding assistant) | Wrote code and text with me, and ran test passes on the app; commits are co-authored | Produce any figure: figures come from the code above |
 
 ## 2. Discovery engine: labelling and its checks
 
@@ -64,9 +64,13 @@ checked every row against the post itself and confirmed all 20 on 29 Nov 2026.
 **Ask the data** (`engine/ask.py`) runs four gates: scope, at least 5 matching posts, every claim backed by a quote
 found word for word, and no numbers written by the model. If a gate fails, the user sees the posts, not an AI answer.
 
-## 3. My Home (MVP): routing and its checks
+## 3. My Home (MVP): the ask box we tested and removed, and the care list
 
-**How a question is routed** (`helper/core/router.py`):
+My Home first had a free-text ask box. It was removed from the app on 10 Dec 2026 to keep the prototype to one job,
+what's due next. Its code, test sets and results stay in the repo, so every number below can be re-run. The app as it
+stands has no model in it: the care list is plain rules (see "Honesty rules" below), on purpose.
+
+**How a question was routed** (`helper/core/router.py`):
 1. Safety words (gas smell, sparks, shock, smoke, and Hinglish words such as "chingari") → safety steps. A rule.
 2. Booking, cancelling, refunds, prices, contacting a professional → says it can't, and why. A rule.
 3. Otherwise Gemini picks one of 4 tools. If Gemini fails, a TF-IDF + logistic-regression model trained on 104
@@ -96,8 +100,24 @@ Care-list checks where the honest answer is "nothing to book": 7/7 passed. Gemin
 - Still open, left as found: in Hinglish, cold water is read as a leak and a blocked drain as shaking.
 
 **Honesty rules in the care list** (`helper/core/care.py`): nothing is marked due without a reason from the
-customer's answers or the season; an unknown date says "Not sure" and lists signs to check; pest control appears only
-if pests were seen; jobs usually done by the landlord or society point there. Every interval cites a public source.
+customer's answers or the season; an unknown date says "Not sure" and lists signs to check, never "Due"; pest control
+appears only if pests were seen; jobs usually done by the landlord or society point there. Every interval matches the
+public page it cites. Care-list checks where the honest answer is "nothing to book" or "not sure": 9/9 passed
+(`helper/eval/report.json`); 40 unit tests pass.
+
+**What the 10 Dec test pass changed** (627 runs over every job, city, appliance set and answer, plus a click-through
+on desktop and phone; no crashes):
+- The AC card said "Due in the next 90 days" when the last service date was unknown, against the rule above. It now
+  says "Not sure", with signs to check and a "check before" date the customer can set a reminder for.
+- Right after a pest-control job, the pest card said "You haven't seen cockroaches", which the customer never said.
+  It now points to the booking's follow-up visit. Cards also say "No date yet" until the customer answers, and "You
+  don't remember" only after they tap *Don't know*.
+- Three intervals didn't match the pages they cite: the RO check-up (6 months; KENT says filters about once a year),
+  the chimney with light cooking (6 months; Croma says every 3–4 months) and the sofa with kids (6 months; NoBroker
+  says every 3–4 months with pets or kids). All three now follow their source.
+- Test notes now log *Remind me* taps, calendar downloads, card answers and custom rhythms, and "Could you finish the
+  task?" no longer defaults to *Yes*.
+- New checks for each fix were added to `helper/tests/test_core.py` and `helper/eval/run_eval.py`.
 
 ## 4. Limits
 
@@ -114,5 +134,5 @@ if pests were seen; jobs usually done by the landlord or society point there. Ev
 | Labels and gate results | `data/coded.csv` (`gate_status`) |
 | Golden set | `data/golden_set.csv`, `data/golden_labels.csv` |
 | Every dashboard number | `engine/analysis.py` |
-| My Home evals | `helper/eval/report.json`, `helper/eval/report_gemini*.json`, `helper/eval/report_hinglish_blind.json` |
+| My Home evals and care-list checks | `helper/eval/report.json`, `helper/eval/report_gemini*.json`, `helper/eval/report_hinglish_blind.json` |
 | Dropped first idea (Make it right) | `mvp/README.md` |

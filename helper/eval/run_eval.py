@@ -128,7 +128,9 @@ def care_list_checks() -> list[dict]:
         ("Everything done a month ago, no pests", Home(city="Bengaluru", has_chimney=True, last=recent),
          lambda items: not [i for i in items if i.status in (care.DUE_NOW, care.DUE_SOON)]),
         ("Can't remember any dates, no pests", Home(city="Delhi NCR", has_chimney=True, last={}),
-         lambda items: not [i for i in items if i.status == care.DUE_NOW]),
+         lambda items: not [i for i in items if i.status in (care.DUE_NOW, care.DUE_SOON)]),
+        ("No dates, inside the AC summer window (10 Feb): AC is Not sure, not Due", Home(city="Bengaluru", last={}),
+         lambda items: next(i for i in items if i.key == "ac").status == care.NOT_SURE, date(2027, 2, 10)),
         ("No pests seen", Home(pests_seen=False),
          lambda items: next(i for i in items if i.key == "pest").status == care.NOT_NEEDED),
         ("Pests seen, treated a month ago", Home(pests_seen=True, last={"pest": "1 month ago"}),
@@ -139,10 +141,12 @@ def care_list_checks() -> list[dict]:
          lambda items: next(i for i in items if i.key == "tank").status == care.ASK_OTHERS),
         ("AC serviced in October covers the coming summer", Home(city="Chennai", last={"ac": "2 months ago"}),
          lambda items: next(i for i in items if i.key == "ac").status == care.NOT_NEEDED),
+        ("Pest control just done, pests question not answered", Home(pests_seen=None, last={"pest": "This month"}),
+         lambda items: next(i for i in items if i.key == "pest").status == care.NOT_NEEDED),
     ]
     out = []
-    for name, home, check in cases:
-        items = care.care_list(home, TODAY)
+    for name, home, check, *when in cases:
+        items = care.care_list(home, when[0] if when else TODAY)
         out.append({"case": name, "passed": bool(check(items))})
     return out
 
