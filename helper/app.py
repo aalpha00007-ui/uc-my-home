@@ -1,4 +1,4 @@
-"""What's due next — a customer-side helper for Urban Company customers (course prototype).
+"""My Home — a customer-side helper for Urban Company customers (course prototype).
 
 After a booking, nothing tells a customer what their home needs next. This helper does, from what the
 customer tells it and public care guidance. It never books, never contacts anyone and never shows prices.
@@ -33,7 +33,7 @@ LAST_BOOKINGS = {"AC service or repair": "ac", "Water purifier (RO) service": "r
                  "Sofa or mattress cleaning": "sofa", "Pest control": "pest", "Chimney cleaning": "chimney",
                  "Salon or spa at home": "salon", "Plumber, electrician or carpenter": None, "Something else": None}
 
-st.set_page_config(page_title="What's due next · Urban Company prototype", page_icon="🏠", layout="centered")
+st.set_page_config(page_title="My Home · Urban Company prototype", page_icon="🏠", layout="centered")
 st.markdown(
     "<style>div.block-container{padding-top:2rem}"
     ".pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600;margin-left:6px}"
@@ -92,9 +92,9 @@ def gcal_link(i: care.Item) -> str | None:
     if not rem:
         return None
     when = rem[0][0]
-    details = (f"{i.why}\n\nA reminder you set yourself in What's due next (a course prototype). Nothing was booked.")
+    details = (f"{i.why}\n\nA reminder you set yourself in My Home (a course prototype). Nothing was booked.")
     return ("https://calendar.google.com/calendar/render?action=TEMPLATE"
-            f"&text={quote('What\'s due next: ' + i.title)}&dates={when:%Y%m%d}/{when + timedelta(days=1):%Y%m%d}"
+            f"&text={quote('My Home: ' + i.title)}&dates={when:%Y%m%d}/{when + timedelta(days=1):%Y%m%d}"
             f"&details={quote(details)}")
 
 
@@ -171,7 +171,7 @@ def card(i: care.Item, booked_key: str | None):
 st.info("**Course project prototype.** Built for a product management course; not linked to Urban Company. "
         "It never books, cancels or contacts anyone, never shows prices, and your answers stay in this browser "
         "session.")
-st.title("What's due next")
+st.title("My Home")
 st.caption("A job just got done. Tap what's in your home to see what it needs in the next 90 days, and why.")
 try_tab, about_tab = st.tabs(["Try the prototype", "Behind the prototype"])
 
@@ -220,7 +220,7 @@ with try_tab:
                 card(i, booked_key)
             rem = ics.reminders(items, TODAY)
             if rem and st.download_button("Download all reminders (.ics)", ics.build(items, TODAY),
-                                          file_name="whats-due-next.ics", mime="text/calendar"):
+                                          file_name="my-home.ics", mime="text/calendar"):
                 note("downloaded reminders", count=len(rem))
 
 # ================================================================== behind the prototype

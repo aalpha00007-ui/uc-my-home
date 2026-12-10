@@ -1,6 +1,6 @@
-# What's due next
+# My Home
 
-A customer-side helper for Urban Company customers, built as a course prototype. Live: https://uc-my-home.streamlit.app (the web address keeps the old name)
+A customer-side helper for Urban Company customers, built as a course prototype. Live: https://uc-my-home.streamlit.app
 
 ## The problem
 
