@@ -1,6 +1,6 @@
-# My Home
+# What's due next
 
-A customer-side helper for Urban Company customers, built as a course prototype. Live: https://uc-my-home.streamlit.app
+A customer-side helper for Urban Company customers, built as a course prototype. Live: https://uc-my-home.streamlit.app (the web address keeps the old name)
 
 ## The problem
 
@@ -19,11 +19,12 @@ and a screener survey (8 Urban Company customers).
    sure*, with the reason and a public source. Each card asks only the question that changes its own date (when it
    was last done, hard water on the geyser, pets on the sofa) as one-tap chips. *Remind me* adds that item to the
    customer's own Google Calendar; *Not needed* hides it. Everything else sits in one section below.
-4. **Ask about anything at home.** Available from the first screen, with no profile: something broken, a date, what a
-   good job includes, or whether Urban Company offers it. In English or Hinglish.
+4. **Your own rhythm.** The deep-clean card asks "How often do you like one?" with fixed choices (every 2, 3, 4 or 6
+   months, or only when it's needed) and a *Custom* option where the customer picks any number of months from 1 to 24.
 
 The earlier version asked about 22 questions before showing anything. This one reaches a list in about 4 or 5 taps.
-The care rules, the router and the test sets are unchanged.
+The care rules are unchanged. The free-text "ask about anything at home" box was removed from the app; its
+code (`core/router.py`, `core/tools.py`, `core/problems.py`) and tests stay in the repo.
 
 ## What it never does
 
@@ -36,16 +37,11 @@ push services people don't need:
 - Salon and deep-clean dates follow the customer's own rhythm.
 - Water-tank cleaning in a rented home points to the landlord or society.
 
-## How it chooses a tool
+## The removed ask box
 
-1. Safety words (gas, sparks, shock, smoke) → safety steps. A rule, never a model.
-2. Booking, cancelling, refunds, prices, contacting a professional → says it can't, and why. A rule.
-3. Otherwise a small text model (TF-IDF + logistic regression, trained on `model/intents.csv` when the app starts)
-   picks *triage*, *due*, *checklist* or *coverage*. Cue words such as "how often" or "does Urban Company" nudge
-   its scores. If `GEMINI_API_KEY` is set, Gemini picks instead, behind the same two rules.
-4. If the model isn't sure, the app asks the customer which they meant.
-
-A second model matches the customer's words against 24 common problems (`core/problems.py`).
+The earlier version had a free-text box that routed a question to triage, due dates, a good-job checklist or
+coverage. Safety and booking rules ran first, then a small text model or Gemini. It is no longer shown in the app,
+but the code and its test sets remain and still pass.
 
 ## Checks
 
