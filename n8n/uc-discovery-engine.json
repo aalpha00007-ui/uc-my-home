@@ -1,0 +1,1347 @@
+{
+  "name": "Urban Company Discovery Engine (final)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## How to run it (5 steps)\n\n**1. Sheet.** Make your own copy of the results sheet linked in n8n/README.md of the GitHub repo (github.com/aalpha00007-ui/uc-my-home): File > Make a copy, then delete rows 2 and below in tabs 1 to 5 (leave tab 6 as it is: it is all formulas). Paste your copy's link into **sheet_url** in the **Your keys** node. The sheet needs the tabs 1 Summary, 2 Feedback Analysis, 3 Opportunities, 4 AI Evidence Log, 5 Raw Data and 6 Golden Set Score, with their headers in row 1.\n\n**2. Keys.** In **Your keys** paste:\n- a SerpApi key (free at serpapi.com: 250 searches a month; one run uses up to 52)\n- a YouTube Data API key (free in Google Cloud console)\n- optional: an Apify token (free at apify.com) for full Trustpilot reviews from India; leave it empty to skip Trustpilot\n\n**3. Gemini.** The 3 **Gemini Model** nodes use n8n's Gateway credits (one run uses about $0.80 to $1.00). If a node shows **No credits**, get a free key at aistudio.google.com/apikey, choose **Create new credential** in the node, paste it and pick it in all 3 Gemini nodes.\n\n**4. Google Sheets.** Open **Check Sheet Access**, sign in with the Google account that can edit the sheet, then pick the same login in the 5 **Save** nodes.\n\n**5. Run.** Click **Execute workflow** and wait 20 to 25 minutes. If the sheet, the keys or Gemini are not set up, the run stops in the first minute, before any search is used.\n\n**After the run:** label the 70 golden-set posts in **4 AI Evidence Log** part B (Your Theme, Your Return Status, Your Speaker). Tab **6 Golden Set Score** calculates agreement and Cohen's kappa by itself, no workflow needed.\n\n**Tips:** leave the timeout off in Workflow settings (the Trial plan cuts any timeout to 3 minutes). Remove your keys before you share this workflow.",
+        "height": 556,
+        "width": 672,
+        "color": 7
+      },
+      "id": "13380ab7-9810-425e-8d89-7f78de656555",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "content": "# Urban Company Discovery Engine\n\n**What it does:** it reads what Urban Company customers in India say online and finds out **why they do or don't book another service within 90 days**, even when nothing went wrong.\n\n**How one run works**\n1. **Collect:** gathers posts from 9 public sources: App Store, Play Store, Trustpilot and complaint sites, Reddit, social media and Quora, YouTube comments, Google, and Urban Company's shareholder letters and earnings calls.\n2. **Clean:** removes duplicates, personal details, InstaHelp posts and posts from outside India.\n3. **Label:** Gemini tags every post: why the customer did or didn't come back, what they used instead, and their answers to the 8 research questions.\n4. **Check:** code checks every label and every quote against the original post.\n5. **Analyse:** corrects for bias (unhappy people post more), groups posts into themes and ranks the opportunities Urban Company can act on.\n\n**What you get in the sheet**\n- **1 Summary:** answers to the 8 research questions and the top opportunities\n- **2 Feedback Analysis:** every post with its labels\n- **3 Opportunities:** ranked opportunities with scores and reasons\n- **4 AI Evidence Log:** sources, bias checks, quality checks and 70 posts to check by hand\n- **5 Raw Data:** everything collected\n\n**Rules it follows:** customers in India only. InstaHelp left out. Redos, warranty and refund bookings don't count as repeats. No ideas based on discounts, coupons, memberships, prices or professionals' pay.",
+        "height": 460,
+        "width": 1340,
+        "color": 7
+      },
+      "id": "b9d38e6e-6d02-47ec-8009-3f89609d6669",
+      "name": "Goal",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        208,
+        96
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a826b79e-be5d-4a99-8140-8c211d134b25",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fbfaf31e-02e4-4110-81e7-bd9de10622bc",
+              "name": "sheet_url",
+              "value": "PASTE_YOUR_GOOGLE_SHEET_LINK_HERE",
+              "type": "string"
+            },
+            {
+              "id": "3795dd69-846a-45fb-a405-4d6b18895aa7",
+              "name": "serpapi_api_key",
+              "value": "PASTE_YOUR_SERPAPI_API_KEY_HERE",
+              "type": "string"
+            },
+            {
+              "id": "b554f232-5e22-421f-97c3-ab899054bc99",
+              "name": "youtube_api_key",
+              "value": "PASTE_YOUR_YOUTUBE_API_KEY_HERE",
+              "type": "string"
+            },
+            {
+              "id": "db80b044-68e8-4da9-a666-5874a39beda3",
+              "name": "apify_api_token",
+              "value": "PASTE_YOUR_APIFY_API_TOKEN_HERE",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ab950fbf-4692-4689-b902-21454adef962",
+      "name": "Your keys",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -256,
+        624
+      ],
+      "notesInFlow": true,
+      "notes": "paste SerpApi + YouTube keys (Apify optional)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7e8da078-2b1a-4eb8-95bc-0ea5f33afaff",
+              "name": "app_name",
+              "value": "Urban Company",
+              "type": "string"
+            },
+            {
+              "id": "1069ba9a-5852-4561-9106-0d56bdb1e964",
+              "name": "play_store_app_id",
+              "value": "com.urbanclap.urbanclap",
+              "type": "string"
+            },
+            {
+              "id": "71a81cf8-edaf-4656-92c9-194015d1d300",
+              "name": "app_store_app_id",
+              "value": "1032480595",
+              "type": "string"
+            },
+            {
+              "id": "76a54317-e42e-411b-b4e3-9fe94015ec2f",
+              "name": "country",
+              "value": "in",
+              "type": "string"
+            },
+            {
+              "id": "cc542c9a-6165-4643-99ec-0a856d5ea218",
+              "name": "research_goal",
+              "value": "Find out why Urban Company customers do or do not book another service, in any category, within 90 days of a completed booking - especially when nothing went wrong - and identify customer-side product opportunities to raise that share.",
+              "type": "string"
+            },
+            {
+              "id": "4a5a229c-0c97-4154-b054-1007b1c03cdf",
+              "name": "metric_definition",
+              "value": "Anchor booking = a customer's first completed booking in a core category in a chosen month (InstaHelp excluded). The customer counts as a repeat if they complete any later booking, in any category, within 90 days. Redos, warranty claims and refunded bookings do not count.",
+              "type": "string"
+            },
+            {
+              "id": "a27ddd05-b177-4fd8-90d0-095340395550",
+              "name": "constraints",
+              "value": "Customer-side only. No discounts, coupons, memberships or price changes, and no changes to what service professionals earn or how they are managed.",
+              "type": "string"
+            },
+            {
+              "id": "ce392e86-641c-4463-9292-cc9da387b2e3",
+              "name": "metric_tree_themes",
+              "value": "Same service due again | Need arises | Partly movable\nA different need comes up | Need arises | Outside our levers\nSeason or life event | Need arises | Outside our levers\nUC not top of mind | UC is chosen | Movable\nDidn't know UC does it | UC is chosen | Movable\nJob didn't feel right for UC | UC is chosen | Movable\nWent direct to a known pro | UC is chosen | Partly movable\nSomeone else decides or handles it | UC is chosen | Partly movable\nNo slot or pro available | Booking counts | Outside our levers\nCancelled or no-show | Booking counts | Outside our levers\nPoor job / redo / refund | Booking counts | Outside our levers",
+              "type": "string"
+            },
+            {
+              "id": "d58dc0f2-bf2f-4098-a5d3-a438c092ef45",
+              "name": "source_order",
+              "value": "App Store, Play Store, Trustpilot, Review & Complaint Sites, Reddit, Social Media, Quora, YouTube, Google Search, Investor Reports",
+              "type": "string"
+            },
+            {
+              "id": "28e17532-efb1-445e-b160-1cc512104bfb",
+              "name": "target_relevant_posts",
+              "value": 1000,
+              "type": "number"
+            },
+            {
+              "id": "4a669a73-dde0-429e-8e00-d511ab968a02",
+              "name": "lookback_days",
+              "value": 365,
+              "type": "number"
+            },
+            {
+              "id": "af4e2e58-e9da-459a-8141-b0d8159f4b6c",
+              "name": "play_store_pages",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "9d15b7df-dbce-4c07-9267-56245e070abd",
+              "name": "app_store_pages",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "26394813-5322-49f4-8c13-3528250fd47c",
+              "name": "youtube_max_videos",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "f14ce442-6880-4cdb-9807-4d880a244e40",
+              "name": "youtube_max_comments_per_video",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "b5b09e4e-b5de-4c63-b957-c1d9587b45df",
+              "name": "reddit_max_queries",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "1ca8478e-f163-49a6-ba0a-3cafe1c666f0",
+              "name": "reddit_seed_queries",
+              "value": "urban company vs local plumber | urban company stopped using | urban company booked again | urban company professional number directly | who do you call for plumber electrician | society maintenance plumber or app | urban company deep cleaning worth it | urban company AC service experience | urban company salon at home regular | booking plumber electrician for elderly parents | flatmates deep cleaning app or local | tenant repairs who do you call",
+              "type": "string"
+            },
+            {
+              "id": "2dcd7a24-708b-4304-97b0-99c39a568e8b",
+              "name": "google_max_queries",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "815b5c16-f8ed-4d22-91bf-d916835ed800",
+              "name": "play_store_public_rating",
+              "value": 4.7,
+              "type": "number"
+            },
+            {
+              "id": "835e4752-57bb-45f3-9909-bcdbc3651800",
+              "name": "app_store_public_rating",
+              "value": 4.8,
+              "type": "number"
+            },
+            {
+              "id": "84a4da75-bb25-4037-b72e-1a078b0b65e8",
+              "name": "max_failure_review_share",
+              "value": 0.25,
+              "type": "number"
+            },
+            {
+              "id": "8664df58-4456-487c-923c-5c46b68e9218",
+              "name": "relevance_keywords",
+              "value": "urban company, urbanclap, urban clap, uc, instahelp, insta help, home service, home services, deep clean, deep cleaning, cleaning, bathroom, kitchen, sofa, cleaner, maid, house help, ac service, ac repair, ac, a.c, gas refill, appliance, washing machine, fridge, refrigerator, geyser, chimney, ro, water purifier, plumber, plumbing, leak, tap, electrician, wiring, fan, carpenter, technician, mistri, repair, salon, parlour, parlor, facial, waxing, threading, haircut, manicure, pedicure, massage, spa, pest control, termite, cockroach, bed bugs, painting, painter, waterproofing, seepage, local guy, society, maintenance, booked, booking, professional, प्लंबर, इलेक्ट्रीशियन, सफाई, मिस्त्री, पार्लर, सर्विस",
+              "type": "string"
+            },
+            {
+              "id": "65e65a24-0387-49fa-9886-8ff424da81a5",
+              "name": "golden_set_size",
+              "value": 70,
+              "type": "number"
+            },
+            {
+              "id": "ecc9a7ef-64d0-4c44-9948-af2b2665167f",
+              "name": "golden_holdout_size",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "8e239d33-afb3-4f8c-b369-65c3f13f174c",
+              "name": "tagging_batch_size",
+              "value": 60,
+              "type": "number"
+            },
+            {
+              "id": "132ab992-fd46-42aa-aa33-c6aff29a46db",
+              "name": "min_text_length",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "91e64320-effa-4775-bfd4-408e1aff674d",
+              "name": "similarity_threshold",
+              "value": 0.85,
+              "type": "number"
+            },
+            {
+              "id": "760e4237-573e-4b07-ae93-f3706e9176a7",
+              "name": "complaint_site_queries",
+              "value": "urban company reviews site:trustpilot.com | urban company review site:mouthshut.com | urban company complaint site:consumercomplaints.in | urban company complaint site:voxya.com | urban company complaint site:complaintboard.in | urban company service complaint consumer forum",
+              "type": "string"
+            },
+            {
+              "id": "1a698705-8954-4998-9b43-cd0716d9a65b",
+              "name": "social_media_queries",
+              "value": "urban company site:x.com | urban company service site:instagram.com | urban company site:facebook.com | urban company experience site:linkedin.com | urban company site:quora.com | plumber electrician app or local site:quora.com",
+              "type": "string"
+            },
+            {
+              "id": "3340d679-8cd8-45c5-a6b6-8066c3ede65c",
+              "name": "trustpilot_domains",
+              "value": "www.urbancompany.com, urbanclap.com",
+              "type": "string"
+            },
+            {
+              "id": "ee1c64a0-7d91-42d8-8144-7863272a93f8",
+              "name": "trustpilot_max_reviews",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "0ed53f8f-f27a-4649-977b-976b77960c9d",
+              "name": "apify_trustpilot_actor",
+              "value": "automation-lab~trustpilot",
+              "type": "string"
+            },
+            {
+              "id": "5b50f125-4dbb-472d-9418-192c66a15c27",
+              "name": "investor_report_urls",
+              "value": "https://nsearchives.nseindia.com/corporate/URBANCO_16102026160706_Urban_Company_Shareholders_Letter_Q2_FY27.pdf, https://nsearchives.nseindia.com/corporate/URBANCO_17102026193006_Urban_Company_Transcript_16102026.pdf, https://nsearchives.nseindia.com/corporate/URBANCO_23012026153501_UC_Shareholders_Letter_23012026.pdf, https://nsearchives.nseindia.com/corporate/URBANCO_01112025144033_shareholdersletterfinal.pdf",
+              "type": "string"
+            },
+            {
+              "id": "da835478-2150-4090-86c3-f8819c34a5b4",
+              "name": "investor_keywords",
+              "value": "repeat, retention, retained, cohort, frequency, habit, word of mouth, new user, first-time, first time, penetration, cross-sell, categories, trust, reliab, subscription, consumer, rating",
+              "type": "string"
+            },
+            {
+              "id": "169f3ffc-9248-4a15-bee1-9dd58eed56e2",
+              "name": "investor_max_chunks",
+              "value": 40,
+              "type": "number"
+            },
+            {
+              "id": "a66d4aff-ec27-44f1-985c-209f96257830",
+              "name": "business_context",
+              "value": "About 84% of Urban Company's net transaction value comes from repeat customers, so every customer who does not book again within 90 days is a large loss.",
+              "type": "string"
+            },
+            {
+              "id": "67fbea33-94a7-4bfc-8dd6-d33d749b4dd9",
+              "name": "emerging_min_posts",
+              "value": 3,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "86e3950c-c884-4124-8286-161785dcfb34",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -32,
+        624
+      ],
+      "notesInFlow": true,
+      "notes": "searches · limits (optional)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Setup & Config Check\n// Reads \"Your keys\" + \"Settings\"\n// and turns the metric-tree theme table into lookups the later steps use.\nconst keys = $('Your keys').first().json;\nconst cfg = $('Settings').first().json;\nconst str = (v) => (v === undefined || v === null) ? '' : String(v).trim();\nconst isBlank = (v) => !str(v) || /^PASTE_/i.test(str(v));\n\nconst missingKeys = ['sheet_url', 'serpapi_api_key', 'youtube_api_key'].filter(k => isBlank(keys[k]));\nif (missingKeys.length) throw new Error('Fill these in the \"Your keys\" node: ' + missingKeys.join(', '));\nconst apifyOn = !isBlank(keys.apify_api_token); // optional: without it, Trustpilot reviews come only through Google search\n\nconst required = ['app_name', 'play_store_app_id', 'app_store_app_id', 'country', 'research_goal', 'metric_definition',\n 'relevance_keywords', 'metric_tree_themes'];\nconst missing = required.filter(k => !str(cfg[k]));\nif (missing.length) throw new Error('Fill these in the \"Settings\" node: ' + missing.join(', '));\nconst num = (k, d) => { const n = Number(cfg[k]); return Number.isFinite(n) && n > 0 ? n : d; };\nconst list = (k, sep = ',') => str(cfg[k]).split(sep).map(x => x.trim()).filter(Boolean);\n\n// Metric-tree themes: one per line, \"Theme | Tree branch | Lever\"\nconst leverOf = (t) => /outside|no\\b/i.test(t) ? 'Outside our levers' : (/partly|partial/i.test(t) ? 'Partly movable' : 'Movable');\nconst themeRows = str(cfg.metric_tree_themes).split(/\\n|;/).map(l => l.split('|').map(x => x.trim())).filter(p => p[0]);\nconst themeMap = {};\nfor (const [theme, branch, lever] of themeRows) themeMap[theme] = { branch: branch || 'Other', lever: leverOf(lever || '') };\nthemeMap['Other'] = themeMap['Other'] || { branch: 'Other', lever: 'Outside our levers' };\nthemeMap['Not relevant'] = { branch: 'Not relevant', lever: 'Outside our levers' };\nconst themeList = Object.keys(themeMap);\nconst withComma = themeList.filter(t => t.includes(','));\nif (withComma.length) throw new Error('Theme names in metric_tree_themes cannot contain commas: ' + withComma.join(' / '));\nif (themeList.length < 5) throw new Error('metric_tree_themes in Settings needs one theme per line: Theme | Tree branch | Lever');\n\n// Sheet check + posts already saved in \"5 Raw Data\"\nconst errText = (e) => (typeof e === 'string' ? e : (e && (e.message || JSON.stringify(e))) || 'unknown error').slice(0, 200);\nconst sheetRows = []; // one-run design: nothing is read from the sheet before the run\nconst sheetErr = sheetRows.find(i => i.json && i.json.error);\nif (sheetErr) {\n throw new Error('Could not read the Google Sheet. Check sheet_url in \"Your keys\", your Google Sheets login, and that the sheet has a tab named \"5 Raw Data\". Details: ' + errText(sheetErr.json.error));\n}\nconst existingIds = sheetRows.map(i => i.json['Post ID']).filter(v => v !== undefined && v !== null && String(v).trim() !== '').map(String);\n\n// Video clips already saved in \"6 Voice Data\" (needed only when video transcripts are on)\nconst tv = Number(cfg.youtube_transcript_videos);\nconst transcriptVideos = Number.isFinite(tv) && tv >= 0 ? Math.min(Math.floor(tv), 25) : 0;\nlet voiceRows = [];\n// v3: video transcripts are off, so there is no 6 Voice Data tab to read\nconst voiceErr = voiceRows.find(i => i.json && i.json.error);\nif (voiceErr && transcriptVideos > 0) {\n throw new Error('Could not read the \"6 Voice Data\" tab. Add a tab with that exact name and its headers in row 1, or set youtube_transcript_videos to 0 in Settings. Details: ' + errText(voiceErr.json.error));\n}\nconst existingVoiceIds = voiceErr ? [] : voiceRows.map(i => i.json['Post ID']).filter(v => v !== undefined && v !== null && String(v).trim() !== '').map(String);\n\nif (/^(no|false|0|off|skip)$/i.test(str(cfg.collect_new_data)) && /this run/i.test(str(cfg.analyse_scope))) throw new Error('collect_new_data is \"no\", so there is nothing new to analyse: set analyse_scope to \"all saved posts\" in Settings.');\nconst now = new Date();\nconst lookback = num('lookback_days', 730);\nconst after = new Date(now.getTime() - lookback * 86400000);\nconst pad = (n) => String(n).padStart(2, '0');\nconst ALL_SOURCES = ['App Store', 'Play Store', 'Trustpilot', 'Review & Complaint Sites', 'Reddit', 'Social Media', 'Quora', 'YouTube', 'Google Search', 'Investor Reports'];\n\nreturn [{\n json: {\n run_id: 'run_' + now.toISOString().replace(/[:.]/g, '-').slice(0, 19),\n run_started_at: now.toISOString(),\n app_name: str(cfg.app_name),\n play_store_app_id: str(cfg.play_store_app_id),\n app_store_app_id: str(cfg.app_store_app_id),\n trustpilot_domains: list('trustpilot_domains'),\n country: str(cfg.country).toLowerCase(),\n research_goal: str(cfg.research_goal),\n metric_definition: str(cfg.metric_definition),\n constraints: str(cfg.constraints),\n relevance_keywords: list('relevance_keywords').map(s => s.toLowerCase()),\n investor_keywords: list('investor_keywords').map(s => s.toLowerCase()),\n investor_report_urls: list('investor_report_urls'),\n reddit_seed_queries: list('reddit_seed_queries', '|'),\n complaint_site_queries: list('complaint_site_queries', '|'),\n social_media_queries: list('social_media_queries', '|'),\n theme_list: themeList,\n theme_map: themeMap,\n source_order: [...new Set([...list('source_order'), ...ALL_SOURCES])],\n public_ratings: { 'Play Store': Number(cfg.play_store_public_rating) || null, 'App Store': Number(cfg.app_store_public_rating) || null },\n apify_on: apifyOn,\n lookback_days: lookback,\n published_after: after.toISOString().replace(/\\.\\d{3}Z$/, 'Z'),\n after_date: after.toISOString().slice(0, 10),\n google_tbs: `cdr:1,cd_min:${pad(after.getUTCMonth() + 1)}/${pad(after.getUTCDate())}/${after.getUTCFullYear()}`,\n youtube_max_videos: Math.min(num('youtube_max_videos', 25), 50),\n youtube_max_comments_per_video: Math.min(num('youtube_max_comments_per_video', 100), 100),\n youtube_transcript_videos: transcriptVideos,\n transcript_language: str(cfg.transcript_language) || 'hi',\n transcript_window_seconds: Math.max(30, Math.min(num('transcript_window_seconds', 60), 180)),\n transcript_max_windows_per_video: Math.min(num('transcript_max_windows_per_video', 6), 20),\n play_store_pages: Math.min(num('play_store_pages', 3), 10),\n app_store_pages: Math.min(num('app_store_pages', 10), 10),\n reddit_max_queries: Math.min(num('reddit_max_queries', 10), 20),\n google_max_queries: Math.min(num('google_max_queries', 6), 10),\n quora_max_queries: Math.min(num('quora_max_queries', 4), 10),\n quora_answers_per_query: Math.max(10, Math.min(num('quora_answers_per_query', 50), 200)),\n quora_time_filter: str(cfg.quora_time_filter) || 'Past Year',\n trustpilot_max_reviews: Math.min(num('trustpilot_max_reviews', 100), 1000),\n apify_quora_actor: str(cfg.apify_quora_actor).replace('/', '~') || 'fatihtahta~quora-scraper',\n apify_trustpilot_actor: str(cfg.apify_trustpilot_actor).replace('/', '~') || 'automation-lab~trustpilot',\n investor_max_chunks: num('investor_max_chunks', 40),\n target_relevant_posts: num('target_relevant_posts', 350),\n golden_set_size: num('golden_set_size', 70),\n golden_holdout_size: num('golden_holdout_size', 20),\n collect_new_data: !/^(no|false|0|off|skip)$/i.test(str(cfg.collect_new_data)),\n analyse_all_saved: !/this run/i.test(str(cfg.analyse_scope)),\n emerging_min_posts: num('emerging_min_posts', 3),\n business_context: str(cfg.business_context),\n max_failure_review_share: Math.min(Math.max(Number(cfg.max_failure_review_share) || 0.25, 0.1), 0.5),\n tagging_batch_size: Math.min(num('tagging_batch_size', 20), 60),\n min_text_length: num('min_text_length', 25),\n similarity_threshold: Math.min(Number(cfg.similarity_threshold) || 0.85, 1),\n existing_post_ids: [...existingIds, ...existingVoiceIds],\n existing_post_count: existingIds.length + existingVoiceIds.length,\n },\n}];\n"
+      },
+      "id": "500381af-59c9-4161-a24f-877c75bf5685",
+      "name": "Setup & Config Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Your keys').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "5 Raw Data",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "29216cd3-fdaa-42c1-a9f7-97b6bb4a5430",
+      "name": "Check Sheet Access",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        400,
+        624
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "notesInFlow": true,
+      "notes": "stops the run early if the sheet cannot be opened"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the Research Agent of an AI-powered discovery engine for {{ $('Setup & Config Check').first().json.app_name }} (India's home-services app: cleaning, AC and appliance repair, plumbers, electricians, carpenters, salon and spa at home, pest control, painting).\n\nResearch goal: {{ $('Setup & Config Check').first().json.research_goal }}\nMetric: {{ $('Setup & Config Check').first().json.metric_definition }}\n\nWe need conversations where real customers in India talk about what happens AFTER a home service is done: whether they booked {{ $('Setup & Config Check').first().json.app_name }} again, for the same or a different job, or went to someone else (a local plumber or electrician, the society or building maintenance staff, a neighbour's recommendation, a WhatsApp group, their house help, family, the same professional directly, another app). Conversations where nothing went wrong but they still did not come back are the most valuable.\n\nWrite search queries for each source below. Each source needs its own kind of query:\n\n1. YouTube (videos and their comments) - 3 to 5 queries.\n Indian videos about {{ $('Setup & Config Check').first().json.app_name }} experiences (deep cleaning, AC service, salon at home, plumber or electrician), \"{{ $('Setup & Config Check').first().json.app_name }} vs local\" comparisons, and home-maintenance routines (how often to service an AC, clean a home, do pest control). Videos with many comments from regular customers are best. English, Hindi or Hinglish.\n\n2. Reddit (searched through Google, the site is added for you) - {{ $('Setup & Config Check').first().json.reddit_max_queries }} queries.\n Short Google-style queries of 3 to 7 words. Cover Indian city communities (bangalore, mumbai, delhi, gurgaon, noida, hyderabad, pune, chennai, kolkata) asking who to call for a plumber, electrician, AC service, deep cleaning or pest control; people comparing {{ $('Setup & Config Check').first().json.app_name }} with local providers; people who stopped using it or use it regularly; and household situations (renters and flatmates, young families, people booking for elderly parents, people moving into a new flat).\n\n3. Google Search (blogs, complaint and review sites, news) - {{ $('Setup & Config Check').first().json.google_max_queries }} queries.\n About half should find consumer forums and review sites (MouthShut, ConsumerComplaints, Voxya, blogs) where people explain why they did or did not use {{ $('Setup & Config Check').first().json.app_name }} again. The other half should find articles about how Indian households find and re-book home services and repairs (local providers, WhatsApp groups, society staff).\n\n\nRules:\n- Every query must stay on the research goal.\n- Leave out InstaHelp and quick-service housekeeping (a maid or cleaning in about 10-15 minutes, daily house help): no query should target them.\n- India only: no queries about Dubai, the UAE, Singapore or Saudi Arabia, where Urban Company also operates.\n- No site: operators, no quotes around the whole query.\n- Return ONLY valid JSON, no markdown, in exactly this shape:\n{\"youtube_queries\": [\"...\"], \"reddit_queries\": [\"...\"], \"google_queries\": [\"...\"]}"
+      },
+      "id": "29920761-b2e5-4ca6-8a70-a24a4faabe02",
+      "name": "Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        576,
+        624
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Research Plan: turns the Research Agent's answer into search inputs for every source\nconst s = $('Setup & Config Check').first().json;\nconst out = $input.first().json;\nconst raw = String(out.text ?? out.output ?? '');\nif (!raw.trim()) throw new Error('Research Agent returned no text. Check the Gemini Model node and its credential.');\n\nfunction parseJson(t) {\n const c = t.replace(/```(?:json)?/gi, '').trim();\n try { return JSON.parse(c); } catch (e) {\n const m = c.match(/\\{[\\s\\S]*\\}/);\n if (m) return JSON.parse(m[0]);\n throw new Error('Research Agent did not return valid JSON. Output was: ' + t.slice(0, 300));\n }\n}\nconst plan = parseJson(raw);\nconst clean = (a, n) => [...new Set((Array.isArray(a) ? a : [])\n .map(x => String(x).replace(/site:\\S+/gi, '').replace(/\\s+/g, ' ').trim())\n .filter(x => x.length >= 3))]\n .slice(0, n);\n\nconst youtube = clean(plan.youtube_queries, 5);\n// fixed seed queries (Settings) always run first, so every run covers the core hypotheses\nconst reddit = clean([...s.reddit_seed_queries, ...(plan.reddit_queries || [])], s.reddit_max_queries);\nconst google = clean(plan.google_queries, s.google_max_queries);\nconst quora = clean(plan.quora_queries, s.quora_max_queries);\nconst empty = Object.entries({ youtube, reddit, google }).filter(([, v]) => !v.length).map(([k]) => k);\nif (empty.length) throw new Error('Research Agent returned no queries for: ' + empty.join(', ') + '. Output: ' + raw.slice(0, 300));\n\nconst pages = (n) => Array.from({ length: n }, (_, i) => i + 1);\nreturn [{\n json: {\n youtube_queries: youtube,\n youtube_q: youtube.join(' | '), // YouTube search treats | as OR\n reddit_queries: reddit.map(q => 'site:reddit.com ' + q),\n google_queries: google,\n complaint_queries: s.complaint_site_queries,\n social_queries: s.social_media_queries,\n quora_queries: quora,\n app_store_pages: pages(s.app_store_pages),\n trustpilot_domains: s.trustpilot_domains.length ? s.trustpilot_domains : ['www.urbancompany.com'],\n investor_report_urls: s.investor_report_urls,\n },\n}];\n"
+      },
+      "id": "62c2c897-d94f-443d-96d1-f7cee3595708",
+      "name": "Parse Research Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.apify.com/v2/acts/' + $('Setup & Config Check').first().json.apify_trustpilot_actor + '/run-sync-get-dataset-items' }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ String($('Your keys').first().json.apify_api_token || '').trim() }}"
+            },
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ companyUrls: $('Setup & Config Check').first().json.trustpilot_domains, maxReviewsPerCompany: $('Setup & Config Check').first().json.trustpilot_max_reviews }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "23a238a0-b545-434b-b101-4954a7a4ae6f",
+      "name": "Trustpilot Reviews (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1072,
+        624
+      ],
+      "alwaysOutputData": true,
+      "notesInFlow": true,
+      "onError": "continueRegularOutput",
+      "notes": "Trustpilot (optional, Apify token)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Download Investor Reports: Urban Company's public shareholder letters and earnings-call transcripts (PDFs on NSE, no key needed).\n// One item per PDF; a failed download still passes on an item, so the run continues without it.\nconst s = $('Setup & Config Check').first().json;\nconst UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';\n// all PDFs are fetched at the same time with a 25-second timeout, so this step stays well inside n8n Cloud's 60-second Code node limit\nconst out = await Promise.all((s.investor_report_urls || []).map(async (url) => {\n try {\n const buf = await this.helpers.httpRequest({ method: 'GET', url, encoding: 'arraybuffer', timeout: 25000, headers: { 'User-Agent': UA, 'Accept': 'application/pdf,*/*' } });\n const b = Buffer.from(buf);\n if (b.slice(0, 4).toString() !== '%PDF') throw new Error('not a PDF (the site may have blocked the download)');\n const bin = await this.helpers.prepareBinaryData(b, String(url).split('/').pop() || 'report.pdf', 'application/pdf');\n return { json: { investor_report_urls: url }, binary: { data: bin } };\n } catch (e) {\n return { json: { investor_report_urls: url, download_error: String((e && e.message) || e).slice(0, 200) } };\n }\n}));\nif (!out.length) out.push({ json: { investor_report_urls: '', download_error: 'No investor_report_urls in Settings' } });\nreturn out;\n"
+      },
+      "id": "46772f76-e2b6-460e-85e5-f12bf5726f38",
+      "name": "Download Investor Reports",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        624
+      ],
+      "notesInFlow": true,
+      "notes": "Urban Company's public shareholder letters and earnings calls (PDFs, no key needed)"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "9e86c814-f864-4dea-9a63-a37783f343ee",
+      "name": "Extract Report Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        624
+      ],
+      "alwaysOutputData": true,
+      "notesInFlow": true,
+      "onError": "continueRegularOutput",
+      "notes": "PDF -> text"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collect All Sources: one node calls every public source the brief lists - Play Store and App Store reviews,\n// Reddit, review and complaint sites, social media and Quora, other public pages (all through Google), YouTube comments,\n// Trustpilot (optional, fetched by the \"Trustpilot Reviews (Apify)\" step) and Urban Company's investor reports (downloaded in the step before).\n// Only official APIs and public pages; no logged-in Urban Company pages and not the app.\n// Each source runs on its own, so a source that fails never stops the others; failures are logged for the AI Evidence Log.\nconst s = $('Setup & Config Check').first().json;\nconst keys = $('Your keys').first().json;\nconst plan = $('Parse Research Plan').first().json;\nconst SERP_KEY = String(keys.serpapi_api_key || '').trim();\nconst YT_KEY = String(keys.youtube_api_key || '').trim();\nconst UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';\nconst started = Date.now();\nconst deadline = started + 40000; // n8n Cloud stops a Code node after 60 seconds, so no new request starts after 40\nconst late = () => Date.now() > deadline;\nconst sleep = (ms) => (typeof setTimeout === 'function' ? new Promise(r => setTimeout(r, ms)) : Promise.resolve());\nconst errMsg = (e) => String((e && (e.description || e.message)) || e).replace(/(key|api_key|token)=[^&\\s\"]+/gi, '$1=***').slice(0, 160);\nconst statusOf = (e) => Number((e && (e.httpCode || e.statusCode || (e.response && e.response.status))) || 0);\n\nconst log = { seconds: 0, sources: {} };\nconst note = (src, ok, failed, msg) => {\n const L = log.sources[src] = log.sources[src] || { requests: 0, failed: 0, errors: [] };\n L.requests += ok + failed; L.failed += failed;\n if (msg && L.errors.length < 3) L.errors.push(msg);\n};\nconst items = [];\nconst push = (lane, data) => items.push({ json: { _lane: lane, _data: data } });\n\n// every request ends by 55 seconds, so the whole step stays inside the 60-second limit\nconst get = (url, qs) => this.helpers.httpRequest({ method: 'GET', url, qs, json: true, timeout: Math.max(3000, Math.min(20000, started + 55000 - Date.now())), headers: { 'User-Agent': UA } });\nasync function call(fn, tries = 2) {\n let last;\n for (let i = 0; i < tries; i++) {\n try { return await fn(); } catch (e) {\n last = e;\n const st = statusOf(e);\n if ((st >= 400 && st < 500 && st !== 429) || late()) break;\n await sleep(1500 * (i + 1));\n }\n }\n throw last;\n}\nasync function pool(list, limit, fn) {\n let i = 0;\n const workers = Array.from({ length: Math.min(limit, list.length) }, async () => { while (i < list.length && !late()) { const k = i++; await fn(list[k], k); } });\n await Promise.all(workers);\n}\n// SerpApi: at most 4 searches at a time across all sources\nlet active = 0; const waiting = [];\nasync function serp(qs) {\n while (active >= 4) await new Promise(r => waiting.push(r));\n active++;\n try { if (late()) throw new Error('not started: 40-second time limit reached'); return await call(() => get('https://serpapi.com/search.json', { ...qs, api_key: SERP_KEY })); }\n finally { active--; const w = waiting.shift(); if (w) w(); }\n}\n\n// ---- Play Store reviews (SerpApi, newest first, page by page) ----\nasync function playStore() {\n let token = '';\n for (let page = 0; page < s.play_store_pages && !late(); page++) {\n try {\n const qs = { engine: 'google_play_product', product_id: s.play_store_app_id, store: 'apps', platform: 'phone', all_reviews: 'true', sort_by: '2', num: '199', gl: s.country, hl: 'en' };\n if (token) qs.next_page_token = token;\n const d = await serp(qs);\n push('Play Store Reviews', d); note('Play Store', 1, 0);\n token = (d.serpapi_pagination || {}).next_page_token;\n if (!token) break;\n } catch (e) { note('Play Store', 0, 1, errMsg(e)); break; }\n }\n}\n\n// ---- App Store reviews (Apple's public review feed, India store, most recent first) ----\nasync function appStore() {\n const pages = Array.from({ length: s.app_store_pages }, (_, i) => i + 1);\n await pool(pages, 3, async (p) => {\n try {\n const d = await call(() => get('https://itunes.apple.com/' + s.country + '/rss/customerreviews/page=' + p + '/id=' + s.app_store_app_id + '/sortby=mostrecent/json'));\n push('App Store Reviews', d); note('App Store', 1, 0);\n } catch (e) { if ([400, 404].includes(statusOf(e))) note('App Store', 1, 0); else note('App Store', 0, 1, errMsg(e)); } // past the last page is normal\n });\n}\n\n// ---- Google results: Reddit, review and complaint sites, social media and Quora, other public pages (SerpApi) ----\nasync function google(src, lane, queryLane, field, queries) {\n await pool(queries || [], 4, async (q) => {\n try {\n const d = await serp({ engine: 'google', q, google_domain: 'google.co.in', gl: s.country, hl: 'en', tbs: s.google_tbs });\n push(queryLane, { [field]: q }); push(lane, d); note(src, 1, 0); // query and result saved together, so they stay paired\n } catch (e) { note(src, 0, 1, errMsg(e)); }\n });\n}\n\n// ---- YouTube: one search per query (videos of any age), then the newest comments on each video ----\nasync function youtube() {\n const queries = plan.youtube_queries || [];\n const per = Math.min(50, Math.max(10, Math.ceil(s.youtube_max_videos / Math.max(1, queries.length)) + 5));\n const seen = new Set();\n const videos = [];\n await pool(queries, 3, async (q) => {\n try {\n const d = await call(() => get('https://www.googleapis.com/youtube/v3/search', { part: 'snippet', type: 'video', q, maxResults: per, order: 'relevance', regionCode: 'IN', key: YT_KEY }));\n note('YouTube', 1, 0);\n for (const v of (d.items || [])) { const id = v.id && v.id.videoId; if (id && !seen.has(id)) { seen.add(id); videos.push(v); } }\n } catch (e) { note('YouTube', 0, 1, errMsg(e)); }\n });\n await pool(videos.slice(0, s.youtube_max_videos), 5, async (v) => {\n let c;\n try {\n c = await call(() => get('https://www.googleapis.com/youtube/v3/commentThreads', { part: 'snippet', videoId: v.id.videoId, maxResults: s.youtube_max_comments_per_video, order: 'time', textFormat: 'plainText', key: YT_KEY }));\n note('YouTube', 1, 0);\n } catch (e) { c = { items: [] }; if (statusOf(e) === 403 && /disabled/i.test(errMsg(e))) note('YouTube', 1, 0); else note('YouTube', 0, 1, errMsg(e)); } // comments turned off is normal\n push('YouTube Split Videos', v); push('YouTube Get Comments', c); // video and its comments saved together\n });\n}\n\n// ---- Trustpilot full reviews (optional: only with an Apify token in Your keys) ----\n// fetched by the \"Trustpilot Reviews (Apify)\" step before this one, which is not bound by the Code node's 60-second limit\nasync function trustpilot() {\n if (!s.apify_on) { log.sources['Trustpilot'] = { requests: 0, failed: 0, errors: [], skipped: 'No Apify token: Trustpilot reviews come through Google search instead' }; return; }\n let got = [];\n try { got = $('Trustpilot Reviews (Apify)').all(); } catch (e) { got = []; }\n let reviews = 0, failed = 0, msg = '';\n for (const it of got) {\n const r = (it && it.json) || {};\n if (r.error) { failed++; msg = errMsg(r.error.message || r.error); continue; }\n if (Object.keys(r).length) { push('Trustpilot Reviews', r); reviews++; }\n }\n note('Trustpilot', failed ? 0 : 1, failed ? 1 : 0, msg);\n log.sources['Trustpilot'].reviews = reviews;\n}\n\nawait Promise.all([\n playStore(), appStore(), youtube(), trustpilot(),\n google('Reddit', 'Reddit Search', 'Reddit Split Queries', 'reddit_queries', plan.reddit_queries),\n google('Google Search', 'Google Search', 'Google Split Queries', 'google_queries', plan.google_queries),\n google('Review & Complaint Sites', 'Complaint Sites Search', 'Complaint Split Queries', 'complaint_queries', plan.complaint_queries),\n google('Social Media', 'Social Media Search', 'Social Split Queries', 'social_queries', plan.social_queries),\n]);\n\n// ---- Investor reports: PDF text from the step before, paired with the link it came from ----\nconst downloads = (() => { try { return $('Download Investor Reports').all(); } catch (e) { return []; } })();\n$input.all().forEach((it, i) => {\n const d = downloads[i] ? downloads[i].json : {};\n if (d.download_error) note('Investor Reports', 0, 1, d.download_error); else if (d.investor_report_urls) note('Investor Reports', 1, 0);\n push('Investor Split Links', { investor_report_urls: d.investor_report_urls || '' });\n push('Extract Report Text', it.json || {});\n});\n\nlog.seconds = Math.round((Date.now() - started) / 1000);\nif (late()) log.note = 'Stopped starting new requests after 40 seconds (n8n Cloud stops a Code node at 60 seconds); what was collected is kept.';\nconst collected = items.length;\npush('_log', log);\nif (!collected) throw new Error('No data was collected from any source: ' + JSON.stringify(log.sources).slice(0, 500));\nreturn items;\n"
+      },
+      "id": "796e16a4-c027-49e8-9326-d26baf6cf223",
+      "name": "Collect All Sources",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        624
+      ],
+      "notesInFlow": true,
+      "notes": "All sources in one step: Play Store, App Store, Reddit, complaint sites, social media & Quora, YouTube, Google, Trustpilot, investor reports"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Standardize Data: one common format for all 9 sources (from Collect All Sources), key fields extracted, personal data scrubbed.\n// Individual reviewers' names are NOT kept; only public channels, sites and communities are.\nconst s = $('Setup & Config Check').first().json;\nconst plan = $('Parse Research Plan').first().json;\n// raw results from Collect All Sources, grouped by source\nconst lanes = {};\nfor (const it of $('Collect All Sources').all()) { const l = it.json && it.json._lane; if (l && l !== '_log') (lanes[l] = lanes[l] || []).push({ json: it.json._data || {} }); }\nconst all = (name) => lanes[name] || [];\n\nconst decode = (t) => String(t ?? '')\n .replace(/&#39;/g, \"'\").replace(/&quot;/g, '\"').replace(/&amp;/g, '&')\n .replace(/&lt;/g, '<').replace(/&gt;/g, '>')\n .replace(/&#(\\d+);/g, (m, c) => String.fromCharCode(Number(c)));\n// personal data: phone numbers, emails, 24-character booking ids\nconst scrub = (t) => decode(t)\n .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]')\n .replace(/(\\+?91[\\s-]?)?[6-9]\\d{4}[\\s-]?\\d{5}/g, '[phone]')\n .replace(/\\b[0-9a-f]{24}\\b/gi, '[booking id]');\nconst iso = (d) => { if (!d) return ''; const t = new Date(d); return isNaN(t.getTime()) ? '' : t.toISOString(); };\nconst hash = (t) => { let h = 0; const x = String(t || ''); for (let i = 0; i < x.length; i++) { h = ((h << 5) - h + x.charCodeAt(i)) | 0; } return Math.abs(h).toString(36); };\nconst host = (u) => { const m = String(u || '').match(/^[a-z][a-z0-9+.-]*:\\/\\/([^\\/?#:]+)/i); return m ? m[1].toLowerCase().replace(/^www\\./, '') : ''; }; // the Code node has no URL(), so the site name is read with a pattern\nconst subreddit = (u) => { const m = String(u || '').match(/reddit\\.com\\/r\\/([^/]+)/i); return m ? 'r/' + m[1] : 'reddit'; };\nconst asJson = (j) => { if (j && typeof j.data === 'string') { try { return JSON.parse(j.data); } catch (e) { return {}; } } return j || {}; };\nconst escRe = (k) => k.replace(/[.*+?^$(){}|[\\]\\\\]/g, '\\\\$&');\n\nconst records = [];\nconst add = (r) => records.push({\n source: r.source,\n source_type: r.source_type,\n post_id: String(r.post_id ?? ''),\n title: scrub(r.title).slice(0, 300),\n text: scrub(r.text).slice(0, 5000),\n community: decode(r.community).slice(0, 120),\n rating: r.rating ?? '',\n likes: r.likes ?? '',\n post_date: iso(r.post_date),\n url: r.url || '',\n search_query: r.search_query || '',\n});\n\n// ---- YouTube (videos + comments) ----\nconst vids = all('YouTube Split Videos');\nconst comments = all('YouTube Get Comments');\nvids.forEach((v, i) => {\n const vid = v.json.id && v.json.id.videoId;\n if (!vid) return;\n const sn = v.json.snippet || {};\n add({\n source: 'YouTube', source_type: 'video', post_id: 'yt_v_' + vid,\n title: sn.title, text: [sn.title, sn.description].filter(Boolean).join(' - '),\n community: sn.channelTitle, post_date: sn.publishedAt,\n url: 'https://www.youtube.com/watch?v=' + vid, search_query: plan.youtube_q,\n });\n const c = comments[i] ? comments[i].json : {};\n for (const t of (c.items || [])) {\n const top = t.snippet && t.snippet.topLevelComment;\n if (!top) continue;\n const cs = top.snippet || {};\n add({\n source: 'YouTube', source_type: 'comment', post_id: 'yt_c_' + top.id,\n title: sn.title, text: cs.textOriginal || cs.textDisplay,\n community: sn.channelTitle, likes: cs.likeCount, post_date: cs.publishedAt,\n url: 'https://www.youtube.com/watch?v=' + vid + '&lc=' + top.id, search_query: plan.youtube_q,\n });\n }\n});\n\n// ---- Play Store reviews (SerpApi) ----\nfor (const item of all('Play Store Reviews')) {\n for (const r of (asJson(item.json).reviews || [])) {\n const id = r.id || hash(r.snippet + r.date);\n add({\n source: 'Play Store', source_type: 'review', post_id: 'gp_' + id,\n title: '', text: r.snippet, rating: r.rating, likes: r.likes,\n post_date: r.iso_date || r.date,\n url: 'https://play.google.com/store/apps/details?id=' + s.play_store_app_id + '&reviewId=' + encodeURIComponent(r.id || ''),\n search_query: 'newest reviews',\n });\n }\n}\n\n// ---- App Store reviews (Apple public RSS) ----\nfor (const item of all('App Store Reviews')) {\n const feed = asJson(item.json).feed || {};\n let entries = feed.entry || [];\n if (!Array.isArray(entries)) entries = [entries];\n for (const e of entries) {\n if (!e['im:rating']) continue; // skip the app-info entry\n const id = (e.id && e.id.label) || hash(JSON.stringify(e));\n const title = e.title && e.title.label;\n const body = e.content && e.content.label;\n add({\n source: 'App Store', source_type: 'review', post_id: 'as_' + id,\n title, text: [title, body].filter(Boolean).join('. '),\n rating: Number(e['im:rating'].label),\n likes: e['im:voteSum'] ? Number(e['im:voteSum'].label) : '',\n post_date: e.updated && e.updated.label,\n url: 'https://apps.apple.com/' + s.country + '/app/id' + s.app_store_app_id + '?see-all=reviews',\n search_query: 'most recent reviews',\n });\n }\n}\n\n// ---- Google results: Reddit threads, review and complaint sites, social media, Quora, other web pages (SerpApi) ----\nconst googleRows = (nodeName, splitNode, field) => {\n const res = all(nodeName);\n const qs = all(splitNode);\n res.forEach((item, i) => {\n const d = asJson(item.json);\n const q = qs[i] ? qs[i].json[field] : '';\n const results = [...(d.organic_results || []), ...(d.discussions_and_forums || [])];\n for (const r of results) {\n if (!r.link) continue;\n const isReddit = /reddit\\.com/i.test(r.link);\n const h = host(r.link);\n const siteSource = isReddit ? 'Reddit'\n : /(^|\\.)(trustpilot\\.com|mouthshut\\.com|consumercomplaints\\.in|voxya\\.com|complaintboard\\.in|sitejabber\\.com)$/i.test(h) ? 'Review & Complaint Sites'\n : /(^|\\.)(x\\.com|twitter\\.com|instagram\\.com|facebook\\.com|linkedin\\.com|threads\\.net|threads\\.com)$/i.test(h) ? 'Social Media'\n : /(^|\\.)quora\\.com$/i.test(h) ? 'Quora' : 'Google Search';\n const snippet = [r.title, r.snippet].filter(Boolean).join(' - ');\n if (!snippet) continue;\n add({\n source: siteSource, source_type: (siteSource === 'Google Search') ? 'web' : (siteSource === 'Review & Complaint Sites' ? 'review' : 'forum'),\n post_id: ({ 'Reddit': 'rd_', 'Review & Complaint Sites': 'rc_', 'Social Media': 'sm_', 'Quora': 'qg_' }[siteSource] || 'g_') + hash(r.link),\n title: r.title, text: snippet,\n community: isReddit ? subreddit(r.link) : (r.source || host(r.link)),\n post_date: r.date, url: r.link, search_query: q,\n });\n }\n });\n};\ngoogleRows('Reddit Search', 'Reddit Split Queries', 'reddit_queries');\ngoogleRows('Google Search', 'Google Split Queries', 'google_queries');\ngoogleRows('Complaint Sites Search', 'Complaint Split Queries', 'complaint_queries');\ngoogleRows('Social Media Search', 'Social Split Queries', 'social_queries');\n\n// ---- Trustpilot (optional, Apify): read a field by any of several names (actors differ slightly) ----\nconst getPath = (o, path) => path.split('.').reduce((v, k) => (v && typeof v === 'object') ? v[k] : undefined, o);\nconst pick = (o, paths) => { for (const p of paths) { const v = getPath(o, p); if (v !== undefined && v !== null && v !== '') return v; } return ''; };\nfor (const item of all('Trustpilot Reviews')) {\n const r = item.json || {};\n if (r.error) continue;\n const body = pick(r, ['reviewBody', 'reviewText', 'text', 'content', 'body']);\n const head = pick(r, ['reviewHeadline', 'reviewTitle', 'title', 'headline']);\n if (!body && !head) continue;\n // India only: Trustpilot gives the reviewer's country code; reviews from other countries (e.g. AE) are left out\n const ctry = String(pick(r, ['country', 'consumerCountryCode', 'countryCode']) || '').trim().toUpperCase();\n if (ctry && !['IN', 'IND', 'INDIA'].includes(ctry)) continue;\n const id = pick(r, ['reviewId', 'id']) || hash(head + body);\n add({\n source: 'Trustpilot', source_type: 'review', post_id: 'tp_' + id,\n title: head, text: [head, body].filter(Boolean).join('. '), community: 'Trustpilot',\n rating: pick(r, ['ratingValue', 'rating', 'stars']), likes: pick(r, ['likes']),\n post_date: pick(r, ['datePublished', 'reviewDate', 'publishedDate', 'dates.publishedDate', 'date']),\n url: pick(r, ['reviewUrl', 'url']) || ('https://www.trustpilot.com/reviews/' + id), search_query: 'newest reviews',\n });\n}\n\n// ---- Investor Reports (Urban Company shareholder letters + earnings-call transcripts, PDF text) ----\n// Company voice: cut into ~900-character passages and keep only passages about repeat, retention, acquisition etc.\nconst links = all('Investor Split Links');\nconst invRe = (s.investor_keywords || []).length\n ? new RegExp('(' + s.investor_keywords.map(escRe).join('|') + ')', 'i') : /repeat|retention/i;\nall('Extract Report Text').forEach((item, i) => {\n const d = item.json || {};\n const text = String(d.text || '').replace(/\\r/g, '');\n if (d.error || text.length < 200) return;\n const url = links[i] ? links[i].json.investor_report_urls : '';\n const doc = String(url).split('/').pop() || 'report';\n const paras = text.split(/\\n\\s*\\n|(?<=[.?!])\\s*\\n/).map(p => p.replace(/\\s+/g, ' ').trim()).filter(Boolean);\n let buf = '';\n let part = 0;\n for (const p of paras) {\n buf = (buf + ' ' + p).trim();\n if (buf.length < 500) continue;\n const core = buf.split(/(?<=[.!?])\\s+/).filter(x => !/insta\\s?-?help|insta\\s?maids?/i.test(x)).join(' ');\n if (core.length >= 200 && invRe.test(core)) {\n part++;\n add({\n source: 'Investor Reports', source_type: 'report', post_id: 'ir_' + hash(url) + '_' + part,\n title: doc, text: core.slice(0, 1500), community: 'Urban Company (company voice)',\n post_date: '', url, search_query: 'shareholder letters and earnings calls',\n });\n }\n buf = '';\n }\n});\n\nif (!records.length) {\n throw new Error('No data was collected from any source. Check the Collect All Sources log for errors (keys, quota, network).');\n}\n\nreturn records.map(r => ({\n json: { ...r, run_id: s.run_id, collected_at: s.run_started_at, app_name: s.app_name },\n}));"
+      },
+      "id": "1f05103b-33bb-42ac-9576-df545de37712",
+      "name": "Standardize Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Remove Duplicates: match by content similarity, keep highest quality\nconst s = $('Setup & Config Check').first().json;\nconst threshold = s.similarity_threshold;\nconst existing = new Set(s.existing_post_ids || []);\n\nconst norm = (t) => String(t || '').toLowerCase().normalize('NFKC')\n .replace(/[^\\p{L}\\p{N}\\s]/gu, ' ').replace(/\\s+/g, ' ').trim();\nconst tokens = (t) => new Set(norm(t).split(' ').filter(w => w.length > 2));\nconst quality = (r) => Math.min(String(r.text || '').length, 1000) / 100\n + (Number(r.likes) || 0) + (r.rating !== '' && r.rating !== undefined ? 1 : 0);\n\n// 1) Same post fetched twice (same post_id) or already saved in an earlier run\nconst byId = new Map();\nlet alreadySaved = 0;\nfor (const { json: r } of $input.all()) {\n if (existing.has(r.post_id)) { alreadySaved++; continue; }\n const prev = byId.get(r.post_id);\n if (!prev) { byId.set(r.post_id, { ...r, duplicates_merged: 0 }); continue; }\n if (quality(r) > quality(prev)) byId.set(r.post_id, { ...r, duplicates_merged: prev.duplicates_merged + 1 });\n else prev.duplicates_merged += 1;\n}\n\n// 2) Near-duplicate content (reposts, same text under different ids)\nconst list = [...byId.values()].sort((a, b) => quality(b) - quality(a)); // best first, so the kept copy is the highest quality\nconst kept = [];\nfor (const r of list) {\n const n = norm(r.text);\n const tk = tokens(r.text);\n let dupOf = null;\n for (const k of kept) {\n if (n && k._n === n && (n.length >= 40 || k.community === r.community)) { dupOf = k; break; }\n if (tk.size >= 8 && k._tk.size >= 8) {\n let inter = 0;\n for (const w of tk) if (k._tk.has(w)) inter++;\n const jaccard = inter / (tk.size + k._tk.size - inter);\n if (jaccard >= threshold) { dupOf = k; break; }\n }\n }\n if (dupOf) { dupOf.duplicates_merged += 1 + r.duplicates_merged; continue; }\n r._n = n; r._tk = tk;\n kept.push(r);\n}\n\nif (!kept.length) {\n throw new Error('No posts were collected. Check the Collect All Sources log (keys, quota, network).');\n}\nreturn kept.map(({ _n, _tk, ...r }) => ({ json: r }));\n"
+      },
+      "id": "011f5e5c-859c-47f5-9ebc-55291aca8652",
+      "name": "Remove Duplicates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validate & Enrich: check required fields, enrich with context, add tags (source, date, etc.)\n// Output columns = the \"5 Raw Data\" tab\nconst s = $('Setup & Config Check').first().json;\nconst lookbackStart = new Date(s.published_after).getTime();\nconst REQUIRED = ['post_id', 'source', 'text', 'url'];\n// from workflow B: InstaHelp is outside the metric, and redo/refund bookings do not count as a repeat\nconst INSTAHELP_RE = /\\b(insta\\s?-?help|insta\\s?maids?|(10|15)[\\s-]?min(ute)?s?\\s?(maids?|help|house\\s?help|clean(ing|er)?)|(maids?|house\\s?help|cleaners?)\\s?(arrived\\s|came\\s|reached\\s)?(with)?in\\s?(10|15)\\s?min(ute)?s?|quick[\\s-]?service\\s?(maids?|housekeeping|cleaning)|instant\\s?(maids?|house\\s?help|cleaning)|daily\\s?maids?|house\\s?help\\s?subscription|(book(ed|ing)?|hired?|got)\\s(a\\s)?maids?)\\b|(10|15)\\s?मिनट|मेड/i;\nconst REDO_REFUND_RE = /\\b(re-?do|rework|warranty\\s?claim|refund\\s?(pending|not\\s?received|denied|issue))\\b/i;\n// India only: Urban Company also runs in the UAE, Singapore and Saudi Arabia; posts about those markets are out of scope\nconst OUTSIDE_INDIA_RE = /\\b(u\\.?a\\.?e|dubai|abu\\s?dhabi|sharjah|ajman|al\\s?ain|singapore|saudi|ksa|riyadh|jeddah|dammam|al\\s?khobar|aed|dirhams?|sgd|riyals?)\\b/i;\n\n// save rows grouped by source, in the order set in Settings > source_order\nconst rank = (src) => { const i = s.source_order.indexOf(src); return i < 0 ? 99 : i; };\nconst ordered = $input.all().map((x, i) => ({ ...x, i })).sort((a, b) => (rank(a.json.source) - rank(b.json.source)) || (a.i - b.i));\n\nreturn ordered.map(({ json: r }) => {\n const missing = REQUIRED.filter(k => !String(r[k] ?? '').trim());\n const textLen = String(r.text || '').trim().length;\n const d = r.post_date ? new Date(r.post_date) : null;\n const hasDate = d && !isNaN(d.getTime());\n\n let status = 'Valid';\n if (missing.length) status = 'Invalid: missing required field';\n else if (r.source_type !== 'report' && INSTAHELP_RE.test(String(r.title || '') + ' ' + String(r.text || ''))) status = 'Excluded: InstaHelp';\n else if (r.source_type !== 'report' && OUTSIDE_INDIA_RE.test(String(r.title || '') + ' ' + String(r.text || '') + ' ' + String(r.community || ''))) status = 'Excluded: outside India';\nelse if (textLen < s.min_text_length) status = 'Invalid: text too short';\n else if (hasDate && d.getTime() < lookbackStart && r.source_type !== 'report') status = 'Invalid: older than lookback';\n\n const notes = [...missing];\n if (!hasDate) notes.push('date (optional)');\n\n return {\n json: {\n 'Run ID': s.run_id,\n 'Collected At': s.run_started_at,\n 'Post ID': r.post_id,\n 'Source': r.source,\n 'Type': r.source_type,\n 'Title / Context': r.title,\n 'Text': r.text,\n 'Channel / Community': r.community,\n 'Rating': r.rating,\n 'Likes': r.likes,\n 'Post Date': hasDate ? r.post_date.slice(0, 10) : '',\n 'Link': r.url,\n 'Found By (search)': r.search_query,\n 'Duplicates Merged': r.duplicates_merged || 0,\n'Redo/Refund Flag': REDO_REFUND_RE.test(String(r.title || '') + ' ' + String(r.text || '')) ? 'Yes' : 'No',\n 'Status': status,\n 'Missing Fields': notes.join(', '),\n },\n };\n});\n"
+      },
+      "id": "14c35ec7-fc0b-48c5-b2e6-272a31366231",
+      "name": "Validate & Enrich",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Your keys').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "5 Raw Data",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "3bb7b269-5c0d-4354-94bd-1558cf1e02f5",
+      "name": "Save Raw Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        176,
+        1072
+      ],
+      "notesInFlow": true,
+      "notes": "tab: 5 Raw Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Clean & Prepare: take the saved records (all runs or only this one, see Settings > analyse_scope), remove noise, drop invalid posts, normalise text,\n// keep up to <target_relevant_posts> home-service posts (balanced across sources) for AI tagging\nconst s = $('Setup & Config Check').first().json;\n// v3: analyse every saved post (all runs) or only this run's, as set in Settings > analyse_scope\nconst goldenIds = new Set(); // one-run design: every post comes from this run\nconst lookbackStart = new Date(s.published_after).getTime();\n// India only: Urban Company also runs in the UAE, Singapore and Saudi Arabia\nconst OUTSIDE_INDIA_RE = /\\b(u\\.?a\\.?e|dubai|abu\\s?dhabi|sharjah|ajman|al\\s?ain|singapore|saudi|ksa|riyadh|jeddah|dammam|al\\s?khobar|aed|dirhams?|sgd|riyals?)\\b/i;\nconst seenIds = new Set();\nconst rows = $('Validate & Enrich').all().map(i => i.json)\n .filter(r => r && r['Post ID'] !== undefined && String(r['Post ID']).trim() !== '' && r['Type'] !== 'transcript')\n .filter(r => s.analyse_all_saved || String(r['Run ID']) === s.run_id || goldenIds.has(String(r['Post ID'])))\n .filter(r => { const id = String(r['Post ID']); if (seenIds.has(id)) return false; seenIds.add(id); return true; });\nif (!rows.length) throw new Error(s.analyse_all_saved ? 'No posts saved in \"5 Raw Data\" yet. Set collect_new_data to \"yes\" in Settings and run again.' : 'No posts for ' + s.run_id + ' in \"5 Raw Data\".');\n\nconst esc = (k) => k.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst kwRe = new RegExp('(^|[^\\\\p{L}\\\\p{N}])(' + s.relevance_keywords.map(esc).join('|') + ')(?=$|[^\\\\p{L}\\\\p{N}])', 'iu');\n\nconst clean = (t) => String(t || '')\n .normalize('NFKC')\n .replace(/<[^>]+>/g, ' ') // html\n .replace(/https?:\\/\\/\\S+|www\\.\\S+/g, ' ') // links\n .replace(/[\\p{Extended_Pictographic}️‍]/gu, ' ') // emojis\n .replace(/(.)\\1{4,}/g, '$1$1$1') // \"soooooo\" -> \"sooo\"\n .replace(/\\s+/g, ' ')\n .trim();\n\nconst stats = { saved_rows: rows.length, invalid: 0, instahelp: 0, outside_india: 0, older_than_lookback: 0, too_short_after_cleaning: 0, not_home_service: 0, relevant_found: 0, analysed: 0, company_passages: 0 };\nconst relevant = [];\nfor (const r of rows) {\n if (r['Status'] !== 'Valid') { if (/outside India/i.test(r['Status'])) stats.outside_india++; else if (/InstaHelp/i.test(r['Status'])) stats.instahelp++; else stats.invalid++; continue; }\n // rows saved by earlier runs: check scope and age again (saved before these checks, or older than the lookback by now)\n if (r['Type'] !== 'report' && OUTSIDE_INDIA_RE.test(String(r['Title / Context'] || '') + ' ' + String(r['Text'] || '') + ' ' + String(r['Channel / Community'] || ''))) { stats.outside_india++; continue; }\n const postTime = r['Post Date'] ? new Date(r['Post Date']).getTime() : NaN;\n if (r['Type'] !== 'report' && !isNaN(postTime) && postTime < lookbackStart) { stats.older_than_lookback++; continue; }\n const text = clean(r['Text']);\n if (text.length < s.min_text_length) { stats.too_short_after_cleaning++; continue; }\n const type = r['Type'];\n // context the AI needs: the video a comment sits under, the subreddit a thread is in, the report a passage comes from\n const context = (type === 'comment' || type === 'transcript' || type === 'report') ? clean(r['Title / Context']).slice(0, 150)\n : (r['Source'] === 'Reddit' ? clean(r['Channel / Community']) : '');\n // app-store and Trustpilot reviews are always about the app; everything else must mention a home-service topic\n const aboutApp = ['Play Store', 'App Store', 'Trustpilot', 'Investor Reports'].includes(r['Source']);\n if (!aboutApp && !kwRe.test(text + ' ' + context)) { stats.not_home_service++; continue; }\n relevant.push({\n post_id: String(r['Post ID']), source: r['Source'], source_type: type,\n url: r['Link'], post_date: r['Post Date'], rating: r['Rating'], likes: Number(r['Likes']) || 0,\n context, text: text.slice(0, 1500),\n });\n}\nstats.relevant_found = relevant.length;\nif (!relevant.length) {\n throw new Error('No home-service posts left after cleaning. Stats: ' + JSON.stringify(stats) + '. Widen relevance_keywords in Settings.');\n}\n\n// Keep up to the target, taking sources in turn so no single source dominates.\n// Inside each source, richer posts first (people's own words over search snippets, longer, more liked).\nconst typeWeight = { review: 3, comment: 3, forum: 3, transcript: 2, report: 2, video: 1, web: 1 };\nconst quality = (p) => (typeWeight[p.source_type] || 1) * 1000 + Math.min(p.text.length, 600) + p.likes * 5\n - (/^\\[possible sponsored/i.test(p.context) ? 500 : 0);\nconst bySource = {};\nfor (const p of relevant) (bySource[p.source] = bySource[p.source] || []).push(p);\nObject.values(bySource).forEach(list => list.sort((a, b) => quality(b) - quality(a)));\n// from workflow B: 1-2 star store reviews are capped at max_failure_review_share of each store's picks,\n// so angry reviews cannot crowd out the quiet majority (the star mix is re-weighted again later)\nconst cap = s.max_failure_review_share || 0.25;\nstats.failure_reviews_found = 0; stats.failure_reviews_kept = 0;\nfor (const src of ['Play Store', 'App Store']) {\n const list = bySource[src];\n if (!list) continue;\n const isFail = (p) => Number(p.rating) >= 1 && Number(p.rating) <= 2;\n const fail = list.filter(isFail);\n const rest = list.filter(p => !isFail(p));\n const mixed = [];\n let f = 0;\n for (const p of rest) {\n mixed.push(p);\n if (f < fail.length && (f + 1) / (mixed.length + 1) <= cap) mixed.push(fail[f++]);\n }\n stats.failure_reviews_found += fail.length;\n stats.failure_reviews_kept += f;\n bySource[src] = mixed;\n}\nif (bySource['Investor Reports']) bySource['Investor Reports'] = bySource['Investor Reports'].slice(0, s.investor_max_chunks);\nconst queues = Object.values(bySource);\nconst picked = [];\n// hand-labelled golden-set posts go in first, so they are always analysed again\nfor (const q of queues) for (let k = q.length - 1; k >= 0; k--) if (goldenIds.has(q[k].post_id)) picked.push(...q.splice(k, 1));\nstats.golden_reanalysed = picked.length;\nwhile (picked.length < s.target_relevant_posts && queues.some(q => q.length)) {\n for (const q of queues) {\n if (q.length && picked.length < s.target_relevant_posts) picked.push(q.shift());\n }\n}\nstats.analysed = picked.length;\nstats.analyse_scope = s.analyse_all_saved ? 'all saved posts' : 'this run only';\nstats.runs_included = new Set(rows.map(r => String(r['Run ID']))).size;\nstats.company_passages = picked.filter(p => p.source === 'Investor Reports').length;\n\nconst size = s.tagging_batch_size;\nconst count = Math.ceil(picked.length / size);\nconst out = [];\nfor (let i = 0; i < picked.length; i += size) {\n out.push({ json: { batch_no: out.length + 1, batch_count: count, posts: picked.slice(i, i + size), stats } });\n}\nreturn out;\n"
+      },
+      "id": "3b1f03e4-ed04-4a54-99b5-6424b1555ae8",
+      "name": "Clean & Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        1072
+      ],
+      "notesInFlow": true,
+      "notes": "keeps up to 1000 home-service posts"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the AI Tagging Agent of a discovery engine for {{ $('Setup & Config Check').first().json.app_name }} (home services in India).\nResearch goal: {{ $('Setup & Config Check').first().json.research_goal }}\nMetric: {{ $('Setup & Config Check').first().json.metric_definition }}\n\nThe metric splits into three parts: a new need arises within 90 days, {{ $('Setup & Config Check').first().json.app_name }} is the one chosen for it, and the booking completes cleanly. The themes below are the branches of that tree:\n{{ Object.entries($('Setup & Config Check').first().json.theme_map).map(([t, v]) => '- ' + t + ' (' + v.branch + ')').join('\\n') }}\n\nLabel EVERY post below. For each post return one object with the keys below.\n\nPosts with type \"report\" are passages from {{ $('Setup & Config Check').first().json.app_name }}'s own shareholder letters or earnings calls: set sp to \"Company\" and fill the q-fields only with what the company itself states about customers.\nPosts found through Google (Reddit, review and complaint sites, social media, Quora) are search-result snippets; for Reddit, context gives the community (e.g. r/bangalore tells you the city).\nA service professional talking about their own job is sp \"Professional\" and th \"Not relevant\".\n\nInstaHelp (quick-service housekeeping: a maid or cleaning in about 10-15 minutes, daily house help) is outside this research. For a post mainly about it, set th to \"Not relevant\" and cat to \"InstaHelp\".\nUrban Company also runs in the UAE, Singapore and Saudi Arabia, but this research covers customers in India only. For a post about a service outside India, set co to \"Outside India\" and th to \"Not relevant\".\n\nKeys (use these short keys exactly):\n- \"id\": the post_id, copied exactly from the input.\n- \"th\": a list of 1 to 3 themes chosen ONLY from: {{ $('Setup & Config Check').first().json.theme_list.join(', ') }}. Put first the theme that best explains why this person would or would not book again within 90 days. If nothing went wrong but they still did not come back, prefer a \"Need arises\" or \"UC is chosen\" theme over a \"Booking counts\" theme. Use \"Other\" for relevant posts that fit no theme (e.g. plain praise) and \"Not relevant\" if the post is not about getting home or personal-care services done in India.\n- \"em\": if no theme in the list explains this post well (you chose \"Other\", or the fit is weak), a short name of 2 to 5 words for the pattern you see, such as \"Unsure when service is due\". Leave it out for posts that are \"Not relevant\".\n- \"co\": \"India\" if the service took place in India or the post gives Indian clues (an Indian city or locality, a subreddit like r/bangalore, rupees, Hindi or Hinglish), \"Outside India\" if it took place in another country (UAE, Dubai, Singapore, Saudi Arabia or anywhere else), otherwise \"Not stated\". Always include it.\n- \"sp\": one of \"Customer\", \"Professional\", \"Company\", \"Other\". Always include it. Bloggers, news sites, advice-givers and how-to video creators speaking in general are \"Other\".\n- \"rs\": one of \"Booked again\", \"Will book again\", \"Won't book again\", \"Stopped using\". Only when the writer describes their own or their household's bookings; leave it out for advice, opinions, headlines, how-to videos and when not stated. A redo, rework, warranty claim, a booking that ended in a refund, or a later InstaHelp booking does not count as booking again.\n- \"redo\": true if the only later booking the writer describes is a redo, rework, warranty claim or a refunded booking; otherwise leave it out.\n- \"rt\": only when rs is \"Booked again\": \"Within about 3 months\" if the post says or clearly implies the next booking came within about 3 months of the earlier one (next week, next month, every quarter, again before summer), \"Later than 3 months\" if it came later (six months later, a year later, once a year). Otherwise leave it out.\n- \"ww\": \"Yes\" if the post describes a problem with a booking (late, no-show, poor job, damage, price dispute, refund, support), \"No\" if it describes a booking where nothing went wrong. Leave it out otherwise.\n- \"ui\": what they used instead, one of \"Local provider\", \"Same professional directly\", \"Society or building staff\", \"House help\", \"Family or did it myself\", \"Neighbour or WhatsApp group\", \"Another app\", \"Landlord\", \"Nobody\". Leave it out if not stated.\n- \"pm\": one of \"Planned\", \"Reactive\", \"Avoided\" (planned = on a schedule or ahead of time; reactive = only when something breaks; avoided = put it off or skipped it). Leave it out if not stated.\n- \"q1\": what they expect once the booking is complete (follow-up, warranty, same professional next time, a reminder when due, care tips...).\n- \"q2\": how and when they decided the service was needed (something broke, season, festival, guests, moving, it was due).\n- \"q3\": who or what they turn to when they need the same kind of service again, or a different one.\n- \"q4\": in their own terms, why they did or did not book again.\n- \"q5\": what they do outside the app (local providers, neighbours, family, WhatsApp groups, society staff, house help).\n- \"q6\": what in this post suggests they will come back, or quietly not come back.\n- \"cat\": the service the post is mainly about, one of \"Cleaning\", \"AC & appliances\", \"Electrician, plumber, carpenter\", \"Salon & spa\", \"Pest control\", \"Painting\", \"InstaHelp\", \"Native products\", \"Multiple\".\n- \"next\": the later or other service they mention needing, same values as cat.\n- \"city\": the city, only if stated or given by the Reddit community.\n- \"hh\": household, e.g. \"family with kids\", \"couple\", \"single or flatmates\", \"elderly parents\", \"books for parents\", \"renter\", \"owner\" - only if stated.\n- \"via\": how they first found {{ $('Setup & Config Check').first().json.app_name }} (friend or family, ad, Google, InstaHelp, society or landlord) - only if stated.\n- \"q8\": the need that is not met for them, in plain words.\n- \"ex\": true if the author states it directly; leave it out if you inferred it.\n- \"qt\": an exact word-for-word excerpt (max 25 words) copied from the post's text that best supports your labels. Never paraphrase, translate or fix spelling. Keep the original script.\n\nFill every key the post speaks to, exactly as you would in a full answer, including the q-fields and a return status the writer gives. Only to save space, leave out keys the post does not speak to instead of writing \"\", null, \"Not stated\" or false (a missing key means not stated). Never guess.\n\nWrite the q-fields as short phrases in your own words (max 20 words each).\nReturn ONLY a compact JSON array (no spaces or line breaks between keys) with one object per post, no markdown. Check that every key and value is quoted and separated by a comma.\n\nPosts (batch {{ $json.batch_no }} of {{ $json.batch_count }}):\n{{ JSON.stringify($json.posts.map(p => ({ post_id: p.post_id, source: p.source, type: p.source_type, rating: p.rating, context: p.context, text: p.text }))) }}"
+      },
+      "id": "8294b13f-af10-4f99-81d7-bb5c7d029320",
+      "name": "AI Tagging Agent",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        624,
+        1072
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Tags: one row per post for \"2 Feedback Analysis\".\n// Source, link, date and rating come from the data (never from the AI); every evidence quote is checked word-for-word;\n// every label outside the allowed values is corrected and logged.\nconst s = $('Setup & Config Check').first().json;\nconst batches = $('Clean & Prepare').all();\nconst themeCase = {};\nfor (const t of s.theme_list) themeCase[t.toLowerCase()] = t;\nconst pickOne = (v, allowed, dflt) => allowed.find(a => a.toLowerCase() === String(v || '').trim().toLowerCase()) || dflt;\nconst SPEAKERS = ['Customer', 'Professional', 'Company', 'Other'];\nconst RETURNS = ['Booked again', 'Will book again', \"Won't book again\", 'Stopped using', 'Not stated'];\nconst WRONG = ['Yes', 'No', 'Not stated'];\nconst INSTEAD = ['Local provider', 'Same professional directly', 'Society or building staff', 'House help', 'Family or did it myself',\n 'Neighbour or WhatsApp group', 'Another app', 'Landlord', 'Nobody', 'Not stated'];\nconst MODES = ['Planned', 'Reactive', 'Avoided', 'Not stated'];\nconst TIMINGS = ['Within about 3 months', 'Later than 3 months', 'Not stated'];\nconst COUNTRIES = ['India', 'Outside India', 'Not stated'];\nconst CATS = ['Cleaning', 'AC & appliances', 'Electrician, plumber, carpenter', 'Salon & spa', 'Pest control', 'Painting',\n 'InstaHelp', 'Native products', 'Multiple'];\nconst norm = (t) => String(t || '').toLowerCase().normalize('NFKC')\n .replace(/[‘’]/g, \"'\").replace(/[“”]/g, '\"')\n .replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();\n\nfunction parseArr(t) {\n const c = String(t || '').replace(/```(?:json)?/gi, '').trim();\n try { return JSON.parse(c); } catch (e) {\n const m = c.match(/\\[[\\s\\S]*\\]/);\n if (m) { try { return JSON.parse(m[0]); } catch (e2) { /* fall through to one-by-one */ } }\n // one bad character used to cost the whole batch: read the answer one post at a time instead,\n // repair the usual slip (a missing comma and quote before the next key) and drop only what still fails\n const body = (m ? m[0] : c).replace(/^\\s*\\[/, '').replace(/\\]\\s*$/, '');\n const parts = body.split(/\\}\\s*,\\s*(?=\\{\\s*\"(?:id|post_id)\"\\s*:)/);\n const out = [];\n let repaired = 0, lost = 0;\n for (let k = 0; k < parts.length; k++) {\n let p = parts[k].trim();\n if (!p.startsWith('{')) { lost++; continue; }\n if (!p.endsWith('}')) p += '}';\n try { out.push(JSON.parse(p)); continue; } catch (e3) { /* try a repair */ }\n const fixed = p.replace(/\"\\s+([A-Za-z_][A-Za-z0-9_]{0,30})\"\\s*:/g, '\",\"$1\":');\n try { out.push(JSON.parse(fixed)); repaired++; } catch (e4) { lost++; }\n }\n if (!out.length) throw new Error('unreadable AI output');\n out.salvage = { repaired, lost };\n return out;\n }\n}\nconst txt = (v, n = 300) => {\n const t = String(v ?? '').trim();\n return /^(n\\/?a|none|null|not stated|not mentioned|unknown|-)$/i.test(t) ? '' : t.slice(0, n);\n};\n\n// compact answer -> full field names (the AI answers with short keys and leaves out empty fields, to save Gemini credits)\nconst LONG = { id: 'post_id', th: 'theme', em: 'emerging_theme', co: 'country', sp: 'speaker', rs: 'return_status', redo: 'return_was_redo', rt: 'return_timing', ww: 'something_went_wrong', ui: 'used_instead', pm: 'planning_mode', q1: 'q1_expectation_after_service', q2: 'q2_how_when_needed', q3: 'q3_who_next_time', q4: 'q4_why_return_or_not', q5: 'q5_outside_app_action', q6: 'q6_return_signal', cat: 'q7_category', next: 'q7_next_need', city: 'q7_city', hh: 'q7_household', via: 'q7_found_uc_via', q8: 'q8_unmet_need', ex: 'explicit', qt: 'quote' };\nconst expandKeys = (o) => { if (!o || typeof o !== 'object') return o; const r = {}; for (const [k, v] of Object.entries(o)) r[LONG[k] || k] = v; return r; };\nconst rows = [];\nconst problems = [];\nconst corrections = [];\nconst taggedAt = new Date().toISOString();\n$input.all().forEach((item, i) => {\n const batch = batches[i] ? batches[i].json.posts : [];\n const byId = {};\n for (const p of batch) byId[p.post_id] = p;\n if (item.json.error) { problems.push({ batch: i + 1, why: 'AI call failed: ' + String(item.json.error.message || item.json.error).slice(0, 150), dropped: batch.length }); return; }\n let arr;\n try { arr = parseArr(item.json.text ?? item.json.output); } catch (e) { problems.push({ batch: i + 1, why: 'AI answer was not valid JSON', dropped: batch.length }); return; }\n if (arr && arr.salvage) problems.push({ batch: i + 1, why: 'AI answer had a JSON error, so its labels were read one post at a time' + (arr.salvage.repaired ? ' (' + arr.salvage.repaired + ' repaired)' : ''), dropped: arr.salvage.lost });\n if (!Array.isArray(arr)) { problems.push({ batch: i + 1, why: 'AI answer was not a list', dropped: batch.length }); return; }\n const seen = new Set();\n let unknownIds = 0;\n for (const t0 of arr) {\n const t = expandKeys(t0);\n const p = byId[String(t && t.post_id)];\n if (!p) { unknownIds++; continue; }\n if (seen.has(p.post_id)) continue;\n seen.add(p.post_id);\n const rawThemes = (Array.isArray(t.theme) ? t.theme : [t.theme]).map(x => String(x || '').trim()).filter(Boolean);\n let themes = [...new Set(rawThemes.map(x => themeCase[x.toLowerCase()]).filter(Boolean))].slice(0, 3);\n const offList = rawThemes.filter(x => !themeCase[x.toLowerCase()]);\n if (!themes.length) themes = ['Other'];\n let speaker = pickOne(t.speaker, SPEAKERS, 'Other');\n // rule checks the code enforces (logged as corrections in the AI Evidence Log)\n if (p.source_type === 'report' && speaker !== 'Company') { corrections.push({ p, why: `Investor-report passage was tagged speaker \"${speaker}\"; set to \"Company\"` }); speaker = 'Company'; }\n if (speaker === 'Professional' && themes[0] !== 'Not relevant') { corrections.push({ p, why: `Professional's post was tagged \"${themes[0]}\"; set to \"Not relevant\"` }); themes = ['Not relevant']; }\n let returnStatus = pickOne(t.return_status, RETURNS, 'Not stated');\n // rule: a return status only for someone who says they booked\n if (speaker !== 'Customer' && returnStatus !== 'Not stated') { corrections.push({ p, why: `${speaker} post was tagged return status \"${returnStatus}\"; set to \"Not stated\" (only a customer's own bookings count)` }); returnStatus = 'Not stated'; }\n // brief: redos, warranty claims and refunded bookings do not count as booking again\n if ((t.return_was_redo === true || String(t.return_was_redo).toLowerCase() === 'true') && (returnStatus === 'Booked again' || returnStatus === 'Will book again')) { corrections.push({ p, why: 'The later booking was a redo, warranty claim or refunded booking, which does not count as booking again; set to \"Not stated\"' }); returnStatus = 'Not stated'; }\n // brief: a repeat counts only within 90 days, so the timing of a return is kept\n let returnTiming = pickOne(t.return_timing, TIMINGS, 'Not stated');\n if (returnStatus !== 'Booked again') returnTiming = 'Not stated';\n const country = pickOne(t.country, COUNTRIES, 'Not stated');\n let wentWrong = pickOne(t.something_went_wrong, WRONG, 'Not stated');\n const rating = Number(p.rating);\n if (wentWrong === 'No' && rating && rating <= 2) { corrections.push({ p, why: `${rating}-star review was tagged \"nothing went wrong\"; set to \"Not stated\" for a human to check` }); wentWrong = 'Not stated'; }\n let usedInstead = pickOne(t.used_instead, INSTEAD, 'Not stated');\n if (speaker !== 'Customer' && usedInstead !== 'Not stated') { corrections.push({ p, why: `${speaker} post was tagged used-instead \"${usedInstead}\"; set to \"Not stated\"` }); usedInstead = 'Not stated'; }\n const quote = txt(t.quote, 400);\n const quoteOk = !!quote && norm(p.text).includes(norm(quote));\n const explicit = t.explicit === true || String(t.explicit).toLowerCase() === 'true';\n if (pickOne(t.q7_category, CATS, '') === 'InstaHelp' && themes[0] !== 'Not relevant') { corrections.push({ p, why: 'Post is mainly about InstaHelp (quick-service housekeeping), which is outside the research; set to \"Not relevant\"' }); themes = ['Not relevant']; }\n if ((returnStatus === 'Booked again' || returnStatus === 'Will book again') && pickOne(t.q7_next_need, CATS, '') === 'InstaHelp') { corrections.push({ p, why: 'The later booking was InstaHelp (quick-service housekeeping), which does not count as booking again; set to \"Not stated\"' }); returnStatus = 'Not stated'; returnTiming = 'Not stated'; }\n if (country === 'Outside India' && speaker !== 'Company' && themes[0] !== 'Not relevant') { corrections.push({ p, why: 'Post is about a service outside India (the research covers customers in India only); set to \"Not relevant\"' }); themes = ['Not relevant']; }\n const emerging = (speaker === 'Customer' && themes[0] !== 'Not relevant') ? txt(t.emerging_theme, 80) : '';\n const main = themes[0];\n const tm = s.theme_map[main] || { branch: 'Other', lever: 'Outside our levers' };\n const seg = {\n category: pickOne(t.q7_category, CATS, ''), next_need: pickOne(t.q7_next_need, CATS, ''),\n city: txt(t.q7_city, 60), household: txt(t.q7_household, 80), found_via: txt(t.q7_found_uc_via, 80),\n };\n rows.push({\n json: {\n // ---- columns of \"2 Feedback Analysis\" ----\n 'Run ID': s.run_id,\n 'Post ID': p.post_id,\n 'Source': p.source,\n 'Post Date': p.post_date,\n 'Rating': p.rating,\n 'Link': p.url,\n 'Post (cleaned)': p.text,\n 'Theme(s)': themes.join(', '),\n 'Emerging Theme': emerging,\n 'Country': country,\n 'Tree Branch': tm.branch,\n 'Lever': tm.lever,\n 'Speaker': speaker,\n 'Return Status': returnStatus,\n 'Return Timing': returnTiming,\n 'Something Went Wrong?': wentWrong,\n 'Used Instead': usedInstead,\n 'Planning Mode': pickOne(t.planning_mode, MODES, 'Not stated'),\n 'Q1 What they expect after the service': txt(t.q1_expectation_after_service),\n 'Q2 How & when they decided it was needed': txt(t.q2_how_when_needed),\n 'Q3 Who they turn to next time': txt(t.q3_who_next_time),\n \"Q4 Why they did / didn't book again\": txt(t.q4_why_return_or_not),\n 'Q5 What they do outside the app': txt(t.q5_outside_app_action),\n 'Q6 Return vs no-return signal': txt(t.q6_return_signal),\n 'Q7 Category': seg.category,\n 'Q7 Next need': seg.next_need,\n 'Q7 City': seg.city,\n 'Q7 Household': seg.household,\n 'Q7 Found UC via': seg.found_via,\n 'Q8 Unmet need': txt(t.q8_unmet_need),\n 'Evidence Quote': quote,\n 'Stated or Inferred': explicit ? 'Stated' : 'Inferred',\n 'Quote Verified': quoteOk ? 'Yes' : 'No',\n // ---- internal fields for the next steps (not saved to the sheet) ----\n run_id: s.run_id, post_id: p.post_id, source: p.source, source_type: p.source_type, rating: p.rating,\n url: p.url, post_date: p.post_date, text: p.text, theme: themes.join(', '), main_theme: main, emerging_theme: emerging,\n branch: tm.branch, lever: tm.lever, speaker, return_status: returnStatus, return_timing: returnTiming, country, went_wrong: wentWrong, used_instead: usedInstead,\n reason: txt(t.q4_why_return_or_not) || txt(t.q8_unmet_need) || txt(t.q3_who_next_time) || txt(t.q2_how_when_needed),\n explicit, quote, quote_ok: quoteOk, off_list_themes: offList.join(', '), tagged_at: taggedAt, segments: seg,\n },\n });\n }\n const skipped = batch.length - seen.size;\n if (skipped > 0) problems.push({ batch: i + 1, why: 'AI did not return a label for some posts', dropped: skipped });\n if (unknownIds > 0) problems.push({ batch: i + 1, why: 'AI returned post IDs that were not in the batch (ignored)', dropped: 0, count: unknownIds });\n});\n\nif (!rows.length) throw new Error('AI Tagging Agent returned no usable labels. ' + JSON.stringify(problems).slice(0, 400));\n// save rows grouped by source, in the order set in Settings > source_order\nconst rank = (src) => { const i = s.source_order.indexOf(src); return i < 0 ? 99 : i; };\nconst ordered = rows.map((r, i) => ({ r, i })).sort((a, b) => (rank(a.r.json.source) - rank(b.r.json.source)) || (a.i - b.i)).map(x => x.r);\nordered[0].json.tagging_problems = problems; // read later by the AI Evidence Log\nordered[0].json.rule_corrections = corrections.map(c => ({ post_id: c.p.post_id, source: c.p.source, url: c.p.url, why: c.why }));\nreturn ordered;\n"
+      },
+      "id": "589726f2-48ce-4d32-b162-aafce78f1ea7",
+      "name": "Parse Tags",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Your keys').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "2 Feedback Analysis",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "b4ddc11c-f1fe-454b-87d9-9a94bb81d354",
+      "name": "Save Tagged Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1136,
+        1072
+      ],
+      "notesInFlow": true,
+      "notes": "tab: 2 Feedback Analysis"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Group by Themes: customers' posts grouped by metric-tree theme, similar issues clustered inside each theme.\n// Company passages (investor reports) are kept apart: they are the company's view, not a customer's.\nconst rows = $('Parse Tags').all().map(i => i.json)\n .filter(r => r.speaker !== 'Company' && r.speaker !== 'Professional');\n\nconst groups = {};\nfor (const r of rows) {\n for (const th of String(r.theme).split(', ')) {\n if (!th || th.toLowerCase() === 'not relevant') continue;\n if (!groups[th]) groups[th] = { theme: th, posts: [] };\n groups[th].posts.push(r);\n }\n}\n\n// cluster similar issues inside each theme by the wording of the tagged reason\nconst tok = (t) => new Set(String(t || '').toLowerCase().replace(/[^\\p{L}\\p{N}\\s]/gu, ' ').split(/\\s+/).filter(w => w.length > 3));\nconst sim = (a, b) => { let i = 0; for (const w of a) if (b.has(w)) i++; const u = a.size + b.size - i; return u ? i / u : 0; };\n\nconst summaries = Object.values(groups).map(g => {\n const clusters = [];\n for (const p of g.posts) {\n const tk = tok(p.reason);\n if (!tk.size) continue;\n let c = clusters.find(x => sim(x.tk, tk) >= 0.4);\n if (!c) { c = { issue: p.reason, tk, post_ids: [] }; clusters.push(c); }\n c.post_ids.push(p.post_id);\n }\n clusters.sort((a, b) => b.post_ids.length - a.post_ids.length);\n return { theme: g.theme, posts: g.posts, top_issues: clusters.slice(0, 5).map(c => ({ issue: c.issue, posts: c.post_ids.length })) };\n});\n\nif (!summaries.length) throw new Error('All tagged customer posts were \"Not relevant\" - no themes to analyse.');\nreturn summaries.map(x => ({ json: x }));\n"
+      },
+      "id": "43da44c0-28a3-4ed1-bc50-79006ca99877",
+      "name": "Group by Themes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        1584
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Count Unique Evidence + Bias Correction\n// 1. Negativity bias: app-store reviews are re-weighted so their star mix matches the store's public rating\n// (unhappy people post more; the public rating is what all customers gave).\n// 2. Source balance: each source counts equally, so 1,500 Play Store reviews cannot drown 80 Reddit threads.\n// 3. Silent churners leave no trace, so we read them through two lenses: posts where NOTHING went wrong but the\n// repeat was lost, and posts where the need went to someone else (local provider, society staff, WhatsApp group...).\nconst s = $('Setup & Config Check').first().json;\nconst groups = $input.all().map(i => i.json);\nconst tags = $('Parse Tags').all().map(i => i.json);\nconst textById = {};\nfor (const b of $('Clean & Prepare').all()) for (const p of b.json.posts) textById[p.post_id] = p.text;\n\nconst LOST = new Set([\"Won't book again\", 'Stopped using']);\nconst RETURNED = new Set(['Booked again', 'Will book again']);\nconst OUTSIDE = new Set(['Local provider', 'Same professional directly', 'Society or building staff', 'House help',\n 'Family or did it myself', 'Neighbour or WhatsApp group', 'Another app', 'Landlord']);\nconst isCust = (t) => t.speaker !== 'Company' && t.speaker !== 'Professional' && t.main_theme !== 'Not relevant';\nconst cust = tags.filter(isCust);\nconst company = tags.filter(t => t.speaker === 'Company' && t.main_theme !== 'Not relevant');\nif (!cust.length) throw new Error('No relevant customer posts were tagged.');\n\n// ---------- bias-correction weights ----------\nconst w = {};\nfor (const t of cust) w[t.post_id] = 1;\nconst ratingInfo = {};\nfor (const store of ['Play Store', 'App Store']) {\n const R = s.public_ratings[store];\n const rated = cust.filter(t => t.source === store && Number(t.rating) >= 1 && Number(t.rating) <= 5);\n const pos = rated.filter(t => Number(t.rating) >= 4);\n const neg = rated.filter(t => Number(t.rating) <= 3);\n const avg = rated.length ? rated.reduce((a, t) => a + Number(t.rating), 0) / rated.length : null;\n ratingInfo[store] = { posts_with_rating: rated.length, sample_avg: avg ? +avg.toFixed(2) : null, public_rating: R,\n sample_positive_share: rated.length ? +(pos.length / rated.length).toFixed(3) : null, target_positive_share: null };\n if (!R || rated.length < 20 || !pos.length || !neg.length) continue;\n const mPos = pos.reduce((a, t) => a + Number(t.rating), 0) / pos.length;\n const mNeg = neg.reduce((a, t) => a + Number(t.rating), 0) / neg.length;\n const sPos = Math.min(0.99, Math.max(0.5, (R - mNeg) / (mPos - mNeg)));\n ratingInfo[store].target_positive_share = +sPos.toFixed(3);\n for (const t of pos) w[t.post_id] *= sPos / (pos.length / rated.length);\n for (const t of neg) w[t.post_id] *= (1 - sPos) / (neg.length / rated.length);\n}\n// complaint sites and Trustpilot are mostly complaints: their \"something went wrong\" posts are capped at the same share as 1-2 star reviews\nconst COMPLAINT_SOURCES = ['Review & Complaint Sites', 'Trustpilot'];\nconst capShare = s.max_failure_review_share || 0.25;\nconst complaintCap = {};\nfor (const src of COMPLAINT_SOURCES) {\n const list = cust.filter(t => t.source === src);\n if (!list.length) continue;\n const fail = list.filter(t => t.went_wrong === 'Yes');\n const f = fail.length / list.length;\n const info = { posts: list.length, failure_share_raw: +f.toFixed(3), failure_share_after: +f.toFixed(3), note: 'At or under the cap, so not changed' };\n if (f > capShare) {\n if (fail.length < list.length) {\n for (const t of fail) w[t.post_id] *= capShare / f;\n for (const t of list) if (t.went_wrong !== 'Yes') w[t.post_id] *= (1 - capShare) / (1 - f);\n info.failure_share_after = capShare;\n info.note = 'Complaint posts down-weighted to the ' + Math.round(capShare * 100) + '% cap used for 1-2 star reviews';\n } else {\n for (const t of fail) w[t.post_id] *= capShare;\n info.note = 'Every post was a complaint, so this source counts at ' + Math.round(capShare * 100) + '% of a normal source';\n }\n }\n complaintCap[src] = info;\n}\nconst perSource = {};\nfor (const t of cust) perSource[t.source] = (perSource[t.source] || 0) + 1;\nconst k = Object.keys(perSource).length;\nfor (const t of cust) w[t.post_id] *= cust.length / (k * perSource[t.source]);\nconst meanW = cust.reduce((a, t) => a + w[t.post_id], 0) / cust.length;\nfor (const t of cust) w[t.post_id] = w[t.post_id] / meanW;\n// weight cap: no post counts more than 5 average posts. Without it, a source with only a few posts\n// (each source counts equally) or the one positive review on a complaint site could weigh 60x an average post\nconst MAX_W = 5;\nconst trimmedIds = new Set();\nfor (let it = 0; it < 10; it++) {\n let changed = false;\n for (const t of cust) if (w[t.post_id] > MAX_W + 1e-9) { w[t.post_id] = MAX_W; trimmedIds.add(t.post_id); changed = true; }\n const m2 = cust.reduce((a, t) => a + w[t.post_id], 0) / cust.length;\n for (const t of cust) w[t.post_id] = w[t.post_id] / m2;\n if (!changed) break;\n}\nconst W = (arr) => arr.reduce((a, t) => a + (w[t.post_id] || 0), 0);\nconst totalW = W(cust);\nconst share = (arr, test) => { const d = W(arr); return d ? +(W(arr.filter(test)) / d).toFixed(3) : null; };\n// missed the 90-day repeat: won't book or stopped, went to someone else, or came back only after about 3 months\nconst isLost = (t) => LOST.has(t.return_status) || OUTSIDE.has(t.used_instead) || t.return_timing === 'Later than 3 months';\n\n// ---------- themes ----------\nconst norm = (t) => String(t || '').toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();\nconst tally = (arr, key) => arr.reduce((m, p) => { m[p[key]] = (m[p[key]] || 0) + 1; return m; }, {});\nconst isExplicit = (p) => p.explicit === true || String(p.explicit).toLowerCase() === 'true';\nconst allUnique = new Set();\nconst themes = groups.map(g => {\n const ids = new Set();\n const quotes = new Set();\n const unique = [];\n for (const p of g.posts) {\n const q = norm(p.quote);\n if (ids.has(p.post_id) || (q.length > 20 && quotes.has(q))) continue; // same post or same quote = one piece of evidence\n ids.add(p.post_id);\n if (q) quotes.add(q);\n unique.push(p);\n allUnique.add(p.post_id);\n }\n const known = unique.filter(p => p.went_wrong === 'Yes' || p.went_wrong === 'No');\n const tm = s.theme_map[g.theme] || { branch: 'Other', lever: 'Outside our levers' };\n // evidence for the insight step: stated first, then \"nothing went wrong but lost\", then lost\n const score = (p) => (isExplicit(p) ? 4 : 0) + (p.quote_ok ? 2 : 0) + ((p.went_wrong === 'No' && isLost(p)) ? 3 : 0) + (isLost(p) ? 1 : 0);\n const sample = [...unique].sort((a, b) => score(b) - score(a));\n return {\n theme: g.theme, tree_branch: tm.branch, lever: tm.lever,\n unique_posts: unique.length,\n weighted_share: +(W(unique) / totalW).toFixed(3),\n raw_share: +(unique.length / cust.length).toFixed(3),\n nothing_went_wrong: share(known, p => p.went_wrong === 'No'),\n failure_known_posts: known.length,\n linked_to_lost_repeat: share(unique, isLost),\n went_elsewhere: share(unique, p => OUTSIDE.has(p.used_instead)),\n silent_churn_posts: unique.filter(p => p.went_wrong === 'No' && isLost(p)).length,\n source_distribution: tally(unique, 'source'),\n return_counts: tally(unique, 'return_status'),\n return_timing_counts: tally(unique.filter(p => RETURNED.has(p.return_status)), 'return_timing'),\n used_instead_counts: tally(unique.filter(p => p.used_instead !== 'Not stated'), 'used_instead'),\n explicit_count: unique.filter(isExplicit).length,\n inferred_count: unique.filter(p => !isExplicit(p)).length,\n top_issues: g.top_issues,\n evidence: sample.slice(0, 15).map(p => ({\n post_id: p.post_id, source: p.source, return_status: p.return_status, went_wrong: p.went_wrong,\n used_instead: p.used_instead, reason: p.reason, quote: p.quote, text: String(textById[p.post_id] || '').slice(0, 400),\n })),\n };\n}).sort((a, b) => b.weighted_share - a.weighted_share);\n\n// ---------- research questions (the brief's discovery questions) ----------\nconst QUESTIONS = [\n ['Q1', 'What do customers expect once a booking is complete?', 'Q1 What they expect after the service'],\n ['Q2', 'How do they decide that a home service is needed, and when?', 'Q2 How & when they decided it was needed'],\n ['Q3', 'Who or what do they turn to when they need the same kind of service again, or a different one?', 'Q3 Who they turn to next time'],\n ['Q4', 'How do customers describe why they did or did not book again, in their own words?', \"Q4 Why they did / didn't book again\"],\n ['Q5', 'What do they do outside the app: local providers, neighbours, family, WhatsApp groups?', 'Q5 What they do outside the app'],\n ['Q6', 'What separates customers who return from customers who do not, in their own accounts?', 'Q6 Return vs no-return signal'],\n ['Q7', 'How do these patterns differ by service category, city, household type and how the customer first found Urban Company?', null],\n ['Q8', 'What unmet needs emerge consistently across conversations?', 'Q8 Unmet need'],\n];\nconst segText = (t) => Object.entries(t.segments || {}).filter(([, v]) => v).map(([k2, v]) => `${k2}: ${v}`).join('; ');\nconst questions = QUESTIONS.map(([id, question, col]) => {\n const hits = col ? cust.filter(t => t[col]) : cust.filter(t => segText(t));\n const sample = [...hits].sort((a, b) => (b.quote_ok - a.quote_ok) || (isExplicit(b) - isExplicit(a)) || (w[b.post_id] - w[a.post_id])).slice(0, 12)\n .map(t => ({ post_id: t.post_id, source: t.source, return_status: t.return_status, went_wrong: t.went_wrong,\n answer: col ? t[col] : segText(t), quote: t.quote, text: String(textById[t.post_id] || '').slice(0, 300) }));\n return { id, question, posts_answering: hits.length, sample };\n});\n\n// ---------- segment comparison (Q7) ----------\nconst TOP8 = /delhi|ncr|gurgaon|gurugram|noida|ghaziabad|faridabad|mumbai|thane|navi mumbai|bombay|bangalore|bengaluru|blr|hyderabad|secunderabad|chennai|pune|kolkata|ahmedabad/i;\nconst segOf = {\n category: (t) => t.segments.category,\n city_tier: (t) => t.segments.city ? (TOP8.test(t.segments.city) ? 'Top 8 city' : 'Other city') : '',\n household: (t) => String(t.segments.household || '').toLowerCase(),\n found_uc_via: (t) => String(t.segments.found_via || '').toLowerCase(),\n};\nconst segments = Object.entries(segOf).map(([key, fn]) => {\n const by = {};\n for (const t of cust) {\n const v = fn(t);\n if (!v) continue;\n (by[v] = by[v] || []).push(t);\n }\n const values = Object.entries(by).map(([value, arr]) => {\n const th = tally(arr, 'main_theme');\n const top = Object.entries(th).sort((a, b) => b[1] - a[1])[0];\n return { value, posts: arr.length, returned: arr.filter(t => RETURNED.has(t.return_status) && t.return_timing !== 'Later than 3 months').length,\n lost_or_elsewhere: arr.filter(isLost).length, top_theme: top ? `${top[0]} (${top[1]})` : '' };\n }).sort((a, b) => b.posts - a.posts).slice(0, 8);\n return { segment: key, values };\n});\n\n// ---------- bias summary ----------\nconst failKnown = cust.filter(t => t.went_wrong !== 'Not stated');\nconst bias = {\n customer_posts: cust.length,\n posts_per_source: perSource,\n ratings: ratingInfo,\n failure_share_raw: failKnown.length ? +(failKnown.filter(t => t.went_wrong === 'Yes').length / failKnown.length).toFixed(3) : null,\n failure_share_weighted: share(failKnown, t => t.went_wrong === 'Yes'),\n lost_share_weighted: share(cust, isLost),\n went_elsewhere_share_weighted: share(cust, t => OUTSIDE.has(t.used_instead)),\n silent_churn_posts: cust.filter(t => t.went_wrong === 'No' && isLost(t)).length,\n complaint_cap: complaintCap,\n repeat_timing: {\n returned_posts: cust.filter(t => t.return_status === 'Booked again').length,\n timing_known: cust.filter(t => t.return_status === 'Booked again' && t.return_timing && t.return_timing !== 'Not stated').length,\n within: cust.filter(t => t.return_status === 'Booked again' && t.return_timing === 'Within about 3 months').length,\n later: cust.filter(t => t.return_status === 'Booked again' && t.return_timing === 'Later than 3 months').length,\n },\n weight_cap: MAX_W,\n weights_trimmed: trimmedIds.size,\n weight_range: [Math.min(...Object.values(w)).toFixed(2), Math.max(...Object.values(w)).toFixed(2)],\n};\n\n// ---------- emerging themes: patterns the codebook did not cover (named by the tagger) ----------\nconst etok = (t) => new Set(String(t || '').toLowerCase().replace(/[^\\p{L}\\p{N}\\s]/gu, ' ').split(/\\s+/).filter(x => x.length > 2 && !['the', 'and', 'for', 'with', 'not', 'when', 'what', 'how', 'why', 'who', 'are', 'was', 'too', 'very', 'can', 'get', 'but', 'from', 'about', 'into'].includes(x)));\n// overlap of the two names' words (short names need this rather than Jaccard)\nconst ejac = (a, b) => { let i = 0; for (const x of a) if (b.has(x)) i++; const m = Math.min(a.size, b.size); return (m && i / m >= 0.5 && (i >= 2 || m === 1)) ? 1 : 0; };\nconst eclusters = [];\nfor (const t of cust) {\n const label = String(t.emerging_theme || '').trim();\n if (!label) continue;\n const tk = etok(label);\n // join a group when the name shares at least half its words (and at least two) with any name already in it\n let c = eclusters.find(x => x.members.some(m => ejac(m, tk)));\n if (!c) { c = { members: [], labels: {}, posts: [] }; eclusters.push(c); }\n c.members.push(tk);\n c.labels[label] = (c.labels[label] || 0) + 1;\n c.posts.push(t);\n}\nconst emerging = eclusters.map(c => {\n const name = Object.entries(c.labels).sort((a, b) => b[1] - a[1])[0][0];\n const seen = new Set();\n const unique = c.posts.filter(p => { if (seen.has(p.post_id)) return false; seen.add(p.post_id); return true; });\n const known = unique.filter(p => p.went_wrong === 'Yes' || p.went_wrong === 'No');\n const score = (p) => (p.quote_ok ? 2 : 0) + (isExplicit(p) ? 2 : 0) + (isLost(p) ? 1 : 0);\n return {\n name, other_labels: Object.keys(c.labels).filter(l => l !== name).slice(0, 5),\n unique_posts: unique.length,\n weighted_share: +(W(unique) / totalW).toFixed(3),\n nothing_went_wrong: share(known, p => p.went_wrong === 'No'),\n linked_to_lost_repeat: share(unique, isLost),\n filed_under: tally(unique, 'main_theme'),\n source_distribution: tally(unique, 'source'),\n evidence: [...unique].sort((a, b) => score(b) - score(a)).slice(0, 8).map(p => ({ post_id: p.post_id, source: p.source, return_status: p.return_status, quote: p.quote, text: String(textById[p.post_id] || '').slice(0, 350) })),\n };\n}).filter(e => e.unique_posts >= (s.emerging_min_posts || 3)).sort((a, b) => b.weighted_share - a.weighted_share).slice(0, 8);\n\nconst companyVoice = company.slice(0, 12).map(t => ({ post_id: t.post_id, quote: t.quote, reason: t.reason,\n text: String(textById[t.post_id] || '').slice(0, 350) }));\n\nreturn [{ json: { themes, questions, segments, bias, emerging, company_voice: companyVoice, weights: w,\n total_unique_relevant_posts: allUnique.size, total_tagged_posts: tags.length, customer_posts: cust.length } }];\n"
+      },
+      "id": "e6f3a3ed-fcd9-4d88-b2a8-ecead0a7670f",
+      "name": "Count Unique Evidence",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        1584
+      ],
+      "notesInFlow": true,
+      "notes": "+ bias correction"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the insight analyst of a discovery engine for {{ $('Setup & Config Check').first().json.app_name }} (home services in India).\nResearch goal: {{ $('Setup & Config Check').first().json.research_goal }}\nMetric: {{ $('Setup & Config Check').first().json.metric_definition }}\nConstraints on solutions: {{ $('Setup & Config Check').first().json.constraints }}\nWhy it matters: {{ $('Setup & Config Check').first().json.business_context }}\n\nYou get six things, all computed by code from {{ $json.customer_posts }} labelled customer posts. All counts are correct and already corrected for bias (weighted_share): use them as given and never invent other numbers.\n1. THEMES: one per metric-tree theme, with its lever (Movable, Partly movable, Outside our levers), weighted share, how often nothing went wrong, how often the 90-day repeat was missed (lost, went elsewhere, or came back only after about 3 months), when returns happened, and evidence posts.\n2. RESEARCH QUESTIONS with how many posts speak to each and a sample of what those posts say.\n3. SEGMENTS: for each segment value, posts, how many returned and how many were lost or went elsewhere.\n4. BIAS: how the public posts differ from the real customer base, and what the correction changed.\n5. COMPANY VOICE: passages from {{ $('Setup & Config Check').first().json.app_name }}'s own shareholder letters and earnings calls.\n6. EMERGING PATTERNS: groups of customer posts whose pattern did not fit the codebook (the tagger named each one), with counts and evidence posts.\n\nDo NOT frame a problem as \"customers had a bad experience\" or \"customers need an offer to come back\". Look for why customers do not book again even when nothing went wrong.\nEvery opportunity must stay within the constraints: never suggest discounts, coupons, cashback, free services, memberships or subscriptions, price changes, or changes to what professionals earn or how they are managed. Code flags any opportunity that does, and it cannot become a top pick.\n\nReturn ONE JSON object with four keys:\n\n\"themes\": one object per theme with\n- \"theme\": copied exactly\n- \"insight\": 1-2 sentences on what customers experience\n- \"what_it_means\": 1-2 sentences on what this means for the 90-day repeat rate\n- \"evidence\": 2 to 4 items like {\"post_id\": \"...\", \"quote\": \"...\"}; each quote copied word-for-word from that post's \"quote\" or \"text\", and the post_id must be listed under that theme\n- \"severity\": 1-5, how strongly it stops a repeat booking (5 = the customer is lost)\n- \"severity_reason\": one sentence\n- \"addressability\": 1-5, can {{ $('Setup & Config Check').first().json.app_name }} solve it from the customer's side within the constraints (5 = fully)\n- \"addressability_reason\": one sentence\n- \"uncertainty\": 1-5, how unclear the picture still is (5 = very unclear, thin or conflicting evidence)\n- \"uncertainty_note\": what is still unclear and should be checked in user interviews\n- \"opportunity\": the product opportunity as one \"How might we ...\" question that respects the constraints\n\n\"research_questions\": one object per question (Q1 to Q8) with\n- \"id\": \"Q1\" ... \"Q8\"\n- \"answer\": 2-3 sentences answering the question from the sample only. For Q7 use the SEGMENTS numbers. If fewer than 5 posts speak to it, say the evidence is thin.\n- \"evidence\": 1 to 3 items {\"post_id\": \"...\", \"quote\": \"...\"} copied word-for-word from that question's sample\n- \"confidence\": \"High\", \"Medium\" or \"Low\"\n\n\"company_vs_customers\": {\"summary\": \"2-3 sentences: where the company's own account of repeat customers agrees or disagrees with what customers say\", \"evidence\": [1 to 3 items {\"post_id\": \"...\", \"quote\": \"...\"} from COMPANY VOICE]}\n\n\"emerging_themes\": one object per item in EMERGING PATTERNS (an empty list if there are none) with\n- \"name\": copied exactly\n- \"insight\": 1-2 sentences on what these customers experience\n- \"metric_branch\": \"Need arises\", \"UC is chosen\", \"Booking counts\" or \"Unclear\"\n- \"new_theme\": true if it explains repeat bookings in a way no codebook theme does, else false\n- \"why\": one sentence\n- \"opportunity\": one customer-side \"How might we ...\" within the constraints\n- \"lever\": \"Movable\", \"Partly movable\" or \"Outside our levers\", judged the same way as the codebook themes\n- \"severity\", \"addressability\", \"uncertainty\": 1-5 each, scored the same way as for themes\n- \"severity_reason\", \"addressability_reason\", \"uncertainty_note\": one sentence each\n- \"evidence\": 2 to 3 items like {\"post_id\": \"...\", \"quote\": \"...\"}; each quote copied word-for-word from that pattern's evidence\n\nReturn ONLY the JSON object, no markdown.\n\nTHEMES:\n{{ JSON.stringify($json.themes.map(t => ({ ...t, evidence: t.evidence.slice(0, 10).map(e => ({ ...e, text: String(e.text).slice(0, 300) })) }))) }}\n\nRESEARCH QUESTIONS:\n{{ JSON.stringify($json.questions) }}\n\nSEGMENTS:\n{{ JSON.stringify($json.segments) }}\n\nBIAS:\n{{ JSON.stringify($json.bias) }}\n\nCOMPANY VOICE:\n{{ JSON.stringify($json.company_voice) }}\n\nEMERGING PATTERNS:\n{{ JSON.stringify($json.emerging || []) }}"
+      },
+      "id": "7b6a035b-a353-4125-bfa6-f196eb2bd30f",
+      "name": "Generate Insights",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        -32,
+        1584
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Evidence Validation: every quote the AI used is checked against the original post; made-up post IDs,\n// paraphrased quotes and quotes filed under the wrong theme are rejected or flagged.\nconst s = $('Setup & Config Check').first().json;\nconst cue = $('Count Unique Evidence').first().json;\nconst tags = $('Parse Tags').all().map(i => i.json);\nconst tagById = {};\nfor (const t of tags) tagById[t.post_id] = t;\n\n// source text for every post in this run (cleaned text + original saved text)\nconst textById = {};\nfor (const b of $('Clean & Prepare').all()) for (const p of b.json.posts) textById[p.post_id] = p.text;\nfor (const r of $('Validate & Enrich').all()) {\n const j = r.json;\n if (!(String(j['Post ID']) in textById)) continue; // only posts analysed in this run\n const id = String(j['Post ID']);\n textById[id] = (textById[id] || '') + ' ' + String(j['Text'] || '');\n}\nconst norm = (t) => String(t || '').toLowerCase().normalize('NFKC')\n .replace(/[‘’]/g, \"'\").replace(/[“”]/g, '\"')\n .replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();\n\nconst out = $input.first().json;\nconst raw = String(out.text ?? out.output ?? '');\nlet parsed;\ntry {\n const c = raw.replace(/```(?:json)?/gi, '').trim();\n try { parsed = JSON.parse(c); } catch (e) { parsed = JSON.parse((c.match(/\\{[\\s\\S]*\\}/) || [''])[0]); }\n} catch (e) {\n throw new Error('Generate Insights did not return valid JSON. Output was: ' + raw.slice(0, 300));\n}\nconst themeAnswers = Array.isArray(parsed.themes) ? parsed.themes : [];\nconst qAnswers = Array.isArray(parsed.research_questions) ? parsed.research_questions : [];\nif (!themeAnswers.length) throw new Error('Generate Insights returned no themes.');\n\nconst statsByTheme = {};\nfor (const t of cue.themes) statsByTheme[t.theme] = t;\n\nconst checks = []; // every quote the AI used, checked against the original post\nfunction checkQuote(itemLabel, ev, expectTheme, allowedIds) {\n const pid = String(ev.post_id || '');\n const quote = String(ev.quote || '');\n const tag = tagById[pid];\n const text = textById[pid];\n const nq = norm(quote);\n const quoteFound = !!(text && nq.length >= 3 && norm(text).includes(nq));\n let result = 'Accepted';\n let why = 'Quote found word-for-word in the post' + (expectTheme ? ' and the post carries this theme' : '');\n if (!tag && !text) { result = 'Rejected'; why = 'Post ID is not in this run - the AI made it up'; }\n else if (allowedIds && !allowedIds.has(pid)) { result = 'Flagged'; why = 'Post was not in the evidence given for this item'; }\n else if (!quoteFound) { result = 'Rejected'; why = 'Quote is not word-for-word in the post (AI paraphrased or invented it)'; }\n else if (expectTheme && !String(tag.theme).split(', ').includes(expectTheme)) { result = 'Flagged'; why = 'Post was labelled with a different theme: ' + tag.theme; }\n checks.push({\n item: itemLabel, post_id: pid, source: tag ? tag.source : '', quote,\n ai_theme: tag ? tag.theme : '', ai_return: tag ? tag.return_status : '',\n result, why, url: tag ? tag.url : '',\n });\n return result === 'Accepted';\n}\n\nconst insights = themeAnswers.map((ins, idx) => {\n const theme = String(ins.theme || '').trim();\n const st = statsByTheme[theme];\n const insightId = 'INS-' + String(idx + 1).padStart(2, '0');\n const flags = [];\n if (!st) flags.push('theme not found in labelled data');\n const allowed = st ? new Set(st.evidence.map(e => e.post_id)) : null;\n const evs = Array.isArray(ins.evidence) ? ins.evidence : [];\n let verified = 0;\n const verifiedIds = [];\n for (const ev of evs) {\n if (checkQuote(`${insightId} ${theme}`, ev, theme, allowed)) { verified++; verifiedIds.push(String(ev.post_id)); }\n }\n if (!evs.length) flags.push('no evidence cited');\n if (evs.length && verified < evs.length) flags.push(`${evs.length - verified} of ${evs.length} quotes rejected or flagged`);\n if (st && st.unique_posts < 3) flags.push(`thin evidence: only ${st.unique_posts} unique posts`);\n for (const k of ['severity', 'addressability', 'uncertainty']) {\n const v = Number(ins[k]);\n if (!(v >= 1 && v <= 5)) flags.push(`${k} score missing or out of range`);\n }\n return {\n insight_id: insightId, theme,\n tree_branch: st ? st.tree_branch : '', lever: st ? st.lever : '',\n insight: String(ins.insight || ''), what_it_means: String(ins.what_it_means || ''),\n opportunity: String(ins.opportunity || ''),\n severity: ins.severity, severity_reason: String(ins.severity_reason || ''),\n addressability: ins.addressability, addressability_reason: String(ins.addressability_reason || ''),\n uncertainty: ins.uncertainty, uncertainty_note: String(ins.uncertainty_note || ''),\n unique_posts: st ? st.unique_posts : 0,\n weighted_share: st ? st.weighted_share : 0,\n nothing_went_wrong: st ? st.nothing_went_wrong : null,\n linked_to_lost_repeat: st ? st.linked_to_lost_repeat : null,\n went_elsewhere: st ? st.went_elsewhere : null,\n silent_churn_posts: st ? st.silent_churn_posts : 0,\n source_distribution: st ? st.source_distribution : {},\n return_counts: st ? st.return_counts : {},\n used_instead_counts: st ? st.used_instead_counts : {},\n evidence_post_ids: verifiedIds,\n cited_evidence: evs.length, verified_evidence: verified,\n validation_status: verified === 0 ? 'Unverified' : (flags.length ? 'Partially verified' : 'Verified'),\n validation_flags: flags,\n };\n});\n\nconst questionAnswers = cue.questions.map(q => {\n const a = qAnswers.find(x => String(x.id || '').toUpperCase() === q.id) || {};\n const allowed = new Set(q.sample.map(e => e.post_id));\n const evs = Array.isArray(a.evidence) ? a.evidence : [];\n let verified = 0;\n for (const ev of evs) if (checkQuote(`${q.id} research question`, ev, null, allowed)) verified++;\n return {\n id: q.id, question: q.question, posts_answering: q.posts_answering,\n answer: q.posts_answering ? String(a.answer || 'AI gave no answer') : 'No posts in this run spoke to this question',\n confidence: q.posts_answering ? String(a.confidence || 'Low') : 'None',\n verified_quotes: verified, cited_quotes: evs.length,\n example_quote: (evs.find(ev => checks.some(c => c.post_id === String(ev.post_id) && c.quote === String(ev.quote) && c.result === 'Accepted')) || {}).quote || '',\n };\n});\n\n// company vs customers: quotes must come from the company passages\nconst cvc = parsed.company_vs_customers || {};\nconst companyIds = new Set((cue.company_voice || []).map(c => c.post_id));\nlet cvcVerified = 0;\nfor (const ev of (Array.isArray(cvc.evidence) ? cvc.evidence : [])) if (checkQuote('Company vs customers', ev, null, companyIds)) cvcVerified++;\n\n// emerging themes: quotes must come from that pattern's evidence posts\nconst emergingStats = {};\nfor (const e of (cue.emerging || [])) emergingStats[e.name] = e;\nconst emergingAnswers = (Array.isArray(parsed.emerging_themes) ? parsed.emerging_themes : []).map(e => {\n const name = String(e.name || '').trim();\n const st = emergingStats[name];\n const allowed = st ? new Set(st.evidence.map(x => x.post_id)) : null;\n const evs = Array.isArray(e.evidence) ? e.evidence : [];\n let verified = 0;\n const ids = [];\n for (const ev of evs) if (checkQuote('Emerging: ' + name, ev, null, allowed)) { verified++; ids.push(String(ev.post_id)); }\n return {\n name, insight: String(e.insight || ''), metric_branch: String(e.metric_branch || 'Unclear'),\n new_theme: e.new_theme === true || String(e.new_theme).toLowerCase() === 'true', why: String(e.why || ''), opportunity: String(e.opportunity || ''),\n posts: st ? st.unique_posts : 0, weighted_share: st ? st.weighted_share : 0,\n linked_to_lost_repeat: st ? st.linked_to_lost_repeat : null, nothing_went_wrong: st ? st.nothing_went_wrong : null,\n filed_under: st ? st.filed_under : {}, verified_quotes: verified, cited_quotes: evs.length, evidence_post_ids: ids, found_in_data: !!st,\n source_distribution: st ? st.source_distribution : {}, unique_posts: st ? st.unique_posts : 0, silent_churn_posts: 0, went_elsewhere: null,\n lever: ['Movable', 'Partly movable', 'Outside our levers'].find(l => l.toLowerCase() === String(e.lever || '').trim().toLowerCase()) || 'Partly movable',\n severity: e.severity, severity_reason: String(e.severity_reason || ''),\n addressability: e.addressability, addressability_reason: String(e.addressability_reason || ''),\n uncertainty: e.uncertainty, uncertainty_note: String(e.uncertainty_note || ''),\n };\n}).filter(e => e.found_in_data);\n\nconst tagQuotesOk = tags.filter(t => t.quote_ok).length;\n\nreturn [{\n json: {\n insights,\n question_answers: questionAnswers,\n company_vs_customers: { summary: String(cvc.summary || (companyIds.size ? 'AI gave no comparison' : 'No company passages in this run')), verified_quotes: cvcVerified },\n emerging: emergingAnswers,\nquote_checks: checks,\n themes: cue.themes,\n segments: cue.segments,\n bias: cue.bias,\n total_unique_relevant_posts: cue.total_unique_relevant_posts,\n customer_posts: cue.customer_posts,\n tagging_quote_check: { verbatim: tagQuotesOk, total: tags.length },\n themes_without_insight: cue.themes.filter(t => !insights.some(o => o.theme === t.theme)).map(t => t.theme),\n },\n}];\n"
+      },
+      "id": "48f4c4a0-5daf-4514-9274-278ba81388b2",
+      "name": "Evidence Validation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        1584
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compare Opportunities: score every theme on six criteria (max 30)\n// Frequency bias-corrected share of customer posts (relative to the biggest theme)\n// Repeat link share of the theme's posts where the repeat was lost or the need went elsewhere\n// Severity AI judgement, 1-5\n// Evidence verified quotes + number of sources\n// Addressability AI judgement, CAPPED by the lever from the metric tree (Movable 5, Partly movable 3, Outside 1),\n// so nothing outside the brief's constraints (pricing, offers, professionals) can rank high\n// Uncertainty AI judgement, counted as (6 - uncertainty)\nconst d = $input.first().json;\nconst clamp = (v) => Math.min(5, Math.max(1, Math.round(Number(v))));\nconst valid = (v) => Number(v) >= 1 && Number(v) <= 5;\nconst CAP = { 'Movable': 5, 'Partly movable': 3, 'Outside our levers': 1 };\n// emerging themes (named by the tagger, outside the codebook) are scored the same way, so they can be compared\nconst candidates = [...d.insights, ...(d.emerging || []).map((e, k) => ({ ...e, insight_id: 'EMG-' + String(k + 1).padStart(2, '0'), theme: 'Emerging: ' + e.name, tree_branch: e.metric_branch, verified_evidence: e.verified_quotes, cited_evidence: e.cited_quotes, validation_status: 'Emerging - check in interviews', is_emerging: true }))];\nconst maxShare = Math.max(0.0001, ...candidates.map(i => i.weighted_share || 0));\n// brief: no discounts, coupons, memberships, price changes, or changes to professionals' pay or management\nconst BANNED = /\\b(discounts?|coupons?|cash\\s?back|promo(tional)?\\s?codes?|vouchers?|free\\s(service|visit|inspection|credits?)|\\d+\\s?%\\s?off|memberships?|subscriptions?|uc\\s?plus|plus\\s?members?|loyalty\\s?points|reward\\s?points|(lower|cut|reduce|drop|change|adjust)\\s(the\\s)?(prices?|pricing|fees?|charges?)|price\\s?(cuts?|drops?|matching)|cheaper|commissions?|earnings|payouts?|incentives?\\s(for|to)\\s(the\\s)?(pros?|professionals|partners)|(pay|bonus(es)?)\\s(for|to)\\s(the\\s)?(pros?|professionals|partners))\\b/i;\n\nconst opportunities = candidates.map(i => {\n const sources = Object.keys(i.source_distribution || {}).length;\n const frequency = clamp(Math.ceil(5 * (i.weighted_share || 0) / maxShare) || 1);\n const repeatLink = clamp(Math.ceil(5 * (i.linked_to_lost_repeat || 0)) || 1);\n const evidence = i.verified_evidence === 0\n ? 1\n : clamp((Math.min(i.verified_evidence, 4) / 4) * 3 + (Math.min(sources, 3) / 3) * 2);\n // missing AI scores are treated conservatively\n const severity = valid(i.severity) ? clamp(i.severity) : 1;\n const cap = CAP[i.lever] || 3;\n const addressability = Math.min(valid(i.addressability) ? clamp(i.addressability) : 1, cap);\n const uncertainty = valid(i.uncertainty) ? clamp(i.uncertainty) : 5;\n return {\n insight_id: i.insight_id,\n theme: i.theme,\n tree_branch: i.tree_branch,\n lever: i.lever,\n opportunity: i.opportunity,\n constraint_flag: (String(i.opportunity || '').match(BANNED) || [''])[0],\n is_emerging: !!i.is_emerging,\n unique_posts: i.unique_posts,\n weighted_share: i.weighted_share,\n nothing_went_wrong: i.nothing_went_wrong,\n linked_to_lost_repeat: i.linked_to_lost_repeat,\n went_elsewhere: i.went_elsewhere,\n silent_churn_posts: i.silent_churn_posts,\n sources,\n verified_evidence: i.verified_evidence,\n cited_evidence: i.cited_evidence,\n validation_status: i.validation_status,\n frequency,\n repeat_link: repeatLink,\n severity,\n evidence_strength: evidence,\n addressability,\n addressability_capped: valid(i.addressability) && clamp(i.addressability) > cap,\n uncertainty,\n total_score: frequency + repeatLink + severity + evidence + addressability + (6 - uncertainty),\n severity_reason: i.severity_reason,\n addressability_reason: i.addressability_reason,\n uncertainty_note: i.uncertainty_note,\n };\n});\n\nreturn [{ json: { ...d, opportunities } }];\n"
+      },
+      "id": "92d86ea6-65ee-4f11-b9a5-b7fc776b679a",
+      "name": "Compare Opportunities",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        1584
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Rank & Prioritize: top opportunities with the reasoning for each rank\nconst d = $input.first().json;\nconst pct = (v) => v === null || v === undefined ? 'n/a' : Math.round(v * 100) + '%';\nconst ranked = [...d.opportunities].sort((a, b) =>\n (b.total_score - a.total_score) || (b.repeat_link - a.repeat_link) || (b.frequency - a.frequency));\nconst n = ranked.length;\n\nconst opportunities = ranked.map((o, idx) => {\n const rank = idx + 1;\n const reasoning = `#${rank} of ${n}, total ${o.total_score}/30. ` +\n `Frequency ${o.frequency}/5 (${pct(o.weighted_share)} of customer posts after bias correction, ${o.unique_posts} unique from ${o.sources} source${o.sources === 1 ? '' : 's'}); ` +\n `repeat link ${o.repeat_link}/5 (${pct(o.linked_to_lost_repeat)} missed the 90-day repeat; nothing went wrong in ${pct(o.nothing_went_wrong)}); ` +\n `severity ${o.severity}/5 (${o.severity_reason}); ` +\n `evidence ${o.evidence_strength}/5 (${o.verified_evidence} of ${o.cited_evidence} quotes verified, ${o.validation_status}); ` +\n `addressability ${o.addressability}/5${o.addressability_capped ? ' (capped by lever: ' + o.lever + ')' : ''} (${o.addressability_reason}); ` +\n `uncertainty ${o.uncertainty}/5 (${o.uncertainty_note}).` + (o.constraint_flag ? ' Breaks a brief constraint: mentions \"' + o.constraint_flag + '\", so it cannot be a top pick.' : '') + (o.is_emerging ? ' Emerging theme from outside the codebook: check it in interviews.' : '');\n return { rank, ...o, top_pick: false, reasoning };\n});\n\n// top picks: the three highest-ranked opportunities that are within our levers and keep to the brief's constraints\nlet picks = 0;\nfor (const o of opportunities) if (picks < 3 && o.lever !== 'Outside our levers' && !o.constraint_flag) { o.top_pick = true; picks++; }\nreturn [{ json: { ...d, opportunities } }];\n"
+      },
+      "id": "9b09bc48-48c6-4b04-8e5e-f488f70ce201",
+      "name": "Rank & Prioritize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        1584
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Create Final Report: builds the rows for \"1 Summary\", \"3 Opportunities\" and \"4 AI Evidence Log\"\nconst s = $('Setup & Config Check').first().json;\nconst d = $input.first().json;\nconst all = (name) => { try { return $(name).all(); } catch (e) { return []; } };\nconst fmt = (o) => Object.entries(o || {}).map(([k, v]) => `${k}: ${v}`).join(', ');\nconst pct = (v) => v === null || v === undefined ? 'n/a' : Math.round(v * 100) + '%';\nconst plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;\nconst tags = all('Parse Tags').map(i => i.json);\nconst isCust = (t) => t.speaker !== 'Company' && t.speaker !== 'Professional' && t.main_theme !== 'Not relevant';\nconst outsideByAi = tags.filter(t => t.country === 'Outside India').length;\n\n// ---------- volume per source ----------\nconst SOURCES = s.source_order;\nconst countBy = (arr, get) => arr.reduce((m, x) => { const k = get(x); m[k] = (m[k] || 0) + 1; return m; }, {});\nconst collected = countBy(all('Standardize Data'), i => i.json.source);\nconst newPosts = countBy(all('Remove Duplicates'), i => i.json.source);\nconst valid = countBy(all('Validate & Enrich').filter(i => i.json['Status'] === 'Valid'), i => i.json['Source']);\nconst analysed = {};\nconst cleanStats = (all('Clean & Prepare')[0] || { json: { stats: {} } }).json.stats;\nfor (const b of all('Clean & Prepare')) for (const p of b.json.posts) analysed[p.source] = (analysed[p.source] || 0) + 1;\nconst labelled = countBy(tags, t => t.source);\nconst customer = countBy(tags.filter(isCust), t => t.source);\n// failed requests per source, from the Collect All Sources log (an empty last page or comments turned off are not failures)\nconst collectLog = ((all('Collect All Sources').find(i => i.json && i.json._lane === '_log') || {}).json || {})._data || {};\nconst fetchErrors = {};\nfor (const [src, info] of Object.entries(collectLog.sources || {})) if (info.failed && !(src === 'Trustpilot' && !s.apify_on)) fetchErrors[src] = info.failed;\nconst sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);\n\n// ---------- 3 Opportunities ----------\nconst insByTheme = {};\nfor (const i of d.insights) insByTheme[i.theme] = i;\nfor (const e of (d.emerging || [])) insByTheme['Emerging: ' + e.name] = { insight: e.insight, what_it_means: e.why, source_distribution: e.source_distribution || {}, return_counts: {}, used_instead_counts: {}, evidence_post_ids: e.evidence_post_ids || [], validation_status: e.verified_quotes + ' of ' + e.cited_quotes + ' quotes verified', validation_flags: ['emerging theme: check it in interviews'] };\nconst opportunity_rows = d.opportunities.map(o => {\n const i = insByTheme[o.theme] || {};\n return {\n 'Run ID': s.run_id,\n 'Rank': o.rank,\n 'Theme': o.theme,\n 'Tree Branch': o.tree_branch,\n 'Lever': o.lever,\n 'Insight': i.insight || '',\n 'What It Means': i.what_it_means || '',\n 'Opportunity (How might we)': o.opportunity,\n 'Unique Posts': o.unique_posts,\n 'Share of Customer Posts (bias-corrected)': pct(o.weighted_share),\n 'Nothing Went Wrong': pct(o.nothing_went_wrong),\n 'Lost the Repeat or Went Elsewhere': pct(o.linked_to_lost_repeat),\n 'Went Elsewhere': pct(o.went_elsewhere),\n 'Sources': fmt(i.source_distribution),\n 'Return Split': fmt(i.return_counts),\n 'Used Instead': fmt(i.used_instead_counts),\n 'Frequency (1-5)': o.frequency,\n 'Repeat Link (1-5)': o.repeat_link,\n 'Severity (1-5)': o.severity,\n 'Evidence Strength (1-5)': o.evidence_strength,\n 'Addressability (1-5, capped by lever)': o.addressability,\n 'Uncertainty (1-5)': o.uncertainty,\n 'Total Score (/30)': o.total_score,\n 'Why This Rank': o.reasoning,\n 'Still Unclear': o.uncertainty_note,\n 'Evidence Post IDs': (i.evidence_post_ids || []).join(', '),\n 'Validation': i.validation_status + (i.validation_flags && i.validation_flags.length ? ' - ' + i.validation_flags.join('; ') : '') + (o.constraint_flag ? ' - Breaks a brief constraint: mentions \"' + o.constraint_flag + '\"' : ''),\n };\n});\n\n// emerging themes are scored and ranked with the codebook themes (see Compare Opportunities)\n\n// ---------- 4 AI Evidence Log ----------\nconst evidence_rows = [];\nconst log = (part, item, x = {}) => evidence_rows.push({\n 'Run ID': s.run_id, 'Part': part, 'Item': item,\n 'Post ID': x.post_id || '', 'Source': x.source || '', 'Text or Quote': x.text || '',\n 'AI Theme': x.ai_theme || '', 'AI Return Status': x.ai_return || '', 'AI Speaker': x.ai_speaker || '',\n 'Your Theme (hand label)': x.you_theme || '', 'Your Return Status (hand label)': x.you_return || '', 'Your Speaker (hand label)': x.you_speaker || '', 'Golden Split': x.split || '', 'Agree? (Yes/No)': x.agree || '',\n 'Check Result': x.result || '', 'Why': x.why || '', 'Link': x.url || '',\n});\n\n// Part A - sources and volume analysed\nSOURCES.forEach(src => log('A. Sources & volume', src, {\n source: src,\n result: `collected ${collected[src] || 0} -> new ${newPosts[src] || 0} -> valid ${valid[src] || 0} -> analysed ${analysed[src] || 0} -> labelled ${labelled[src] || 0} -> relevant customer posts ${customer[src] || 0}`,\n why: src === 'Trustpilot' && !s.apify_on ? 'Skipped: no Apify token in Your keys (Trustpilot reviews still come through Google search, under Review & Complaint Sites)' : (fetchErrors[src] ? plural(fetchErrors[src], 'request') + ' failed' : (s.collect_new_data ? 'OK' : 'Not collected in this run (collect_new_data = no)')),\n}));\nlog('A. Sources & volume', 'Total', {\n result: `collected ${sum(collected)} -> new ${sum(newPosts)} -> valid ${sum(valid)} -> home-service posts ${cleanStats.relevant_found || 0} -> analysed ${cleanStats.analysed || 0} (target ${s.target_relevant_posts}) -> labelled ${tags.length} -> relevant customer posts ${d.customer_posts}`,\n why: `Lookback ${s.lookback_days} days (since ${s.after_date}). Removed: ${cleanStats.invalid || 0} invalid, ${cleanStats.too_short_after_cleaning || 0} too short, ${cleanStats.not_home_service || 0} not about home services. ${cleanStats.company_passages || 0} company passages from investor reports kept apart from customer counts.`,\n});\n\n// v3: video transcripts are off, so there is no spoken-vs-written row\n\nconst instaExcluded = cleanStats.instahelp || 0;\nlog('A. Sources & volume', 'InstaHelp excluded', { result: `${instaExcluded} posts about InstaHelp left out`, why: 'InstaHelp is outside the 90-day repeat metric' });\nlog('A. Sources & volume', 'Outside India excluded', { result: (cleanStats.outside_india || 0) + ' posts about the UAE, Singapore or Saudi Arabia left out before labelling; ' + outsideByAi + ' more set to \"Not relevant\" because the AI found the service was outside India', why: 'Scope: Urban Company customers in India only' });\nlog('A. Sources & volume', 'Posts analysed', { result: 'All posts from this run; ' + (cleanStats.older_than_lookback || 0) + ' saved posts now older than the lookback left out', why: s.collect_new_data ? 'New posts were collected in this run' : 'Collection skipped (collect_new_data = no): saved posts re-analysed, no SerpApi searches used' });\n\n// Part A2 - bias correction\nconst b = d.bias || {};\nfor (const [store, r] of Object.entries(b.ratings || {})) {\n log('A. Bias correction', `Star mix - ${store}`, {\n source: store,\n result: `sample average ${r.sample_avg ?? 'n/a'} stars vs public ${r.public_rating ?? 'n/a'}; positive reviews ${pct(r.sample_positive_share)} of sample -> weighted to ${pct(r.target_positive_share)}`,\n why: r.target_positive_share === null ? 'Not re-weighted (fewer than 20 rated posts, or no public rating in Settings)' : 'Unhappy customers post more, so reviews are re-weighted to match the star mix of all customers',\n });\n}\nlog('A. Bias correction', '1-2 star cap', { result: `${cleanStats.failure_reviews_kept || 0} of ${cleanStats.failure_reviews_found || 0} 1-2 star store reviews analysed`, why: `Capped at ${Math.round((s.max_failure_review_share || 0.25) * 100)}% of each store's picks so angry reviews cannot crowd out the quiet majority` });\nfor (const [src, cc] of Object.entries(b.complaint_cap || {})) log('A. Bias correction', 'Complaint-site cap - ' + src, { source: src, result: cc.posts + ' posts; something went wrong in ' + pct(cc.failure_share_raw) + ' of them -> counted as ' + pct(cc.failure_share_after), why: cc.note });\nconst rt = b.repeat_timing || {};\nlog('A. Metric check', 'Repeat timing (90-day window)', { result: (rt.timing_known || 0) + ' of ' + (rt.returned_posts || 0) + ' \"booked again\" posts say when: ' + (rt.within || 0) + ' within about 3 months, ' + (rt.later || 0) + ' later', why: 'A return after more than about 3 months misses the metric, so it counts as a missed 90-day repeat' });\nlog('A. Bias correction', 'Source balance', { result: fmt(b.posts_per_source), why: `Each source counts equally in the weighted shares, but no post counts more than ${b.weight_cap || 5} average posts (${b.weights_trimmed || 0} posts capped, so a source with very few posts cannot dominate); post weights range ${(b.weight_range || []).join(' to ')}` });\nlog('A. Bias correction', 'Something went wrong', { result: `${pct(b.failure_share_raw)} raw -> ${pct(b.failure_share_weighted)} after re-weighting`, why: 'Share of posts (where it is known) that describe a failed or poor booking' });\nlog('A. Bias correction', 'Silent churners', {\n result: `${b.silent_churn_posts || 0} posts where nothing went wrong but the repeat was lost or the need went elsewhere; ${pct(b.went_elsewhere_share_weighted)} of customer posts handled a need outside the app`,\n why: 'Customers who quietly stop leave no review; these two lenses are how the engine reads them. The screener survey adds people who never post.',\n});\n\n// Part B - golden set: customer posts to label by hand, spread across sources and return statuses\nconst hash = (t) => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };\n// golden posts you already hand-labelled (in any earlier run) keep their labels and split, so the scorer can re-score them\nconst prior = {};\nfor (const i of all('Read Golden Labels')) {\n const j = i.json || {};\n if (!String(j['Part'] || '').startsWith('B.')) continue;\n const id = String(j['Post ID'] || '').trim();\n const lab = { theme: String(j['Your Theme (hand label)'] || '').trim(), ret: String(j['Your Return Status (hand label)'] || '').trim(), speaker: String(j['Your Speaker (hand label)'] || '').trim(), split: String(j['Golden Split'] || '') };\n if (id && (lab.theme || lab.ret || lab.speaker)) prior[id] = lab;\n}\nconst tagById = {};\nfor (const t of tags) tagById[t.post_id] = t;\nconst keep = Object.keys(prior).filter(id => tagById[id] && tagById[id].speaker !== 'Company');\nconst pool = {};\nfor (const t of tags.filter(t => t.speaker !== 'Company' && !prior[t.post_id])) (pool[t.source] = pool[t.source] || []).push(t);\nfor (const list of Object.values(pool)) {\n list.sort((a, c) => hash(a.post_id) - hash(c.post_id));\n const byR = {};\n for (const t of list) (byR[t.return_status] = byR[t.return_status] || []).push(t);\n const mixed = [];\n const qs = Object.values(byR);\n while (qs.some(q => q.length)) for (const q of qs) if (q.length) mixed.push(q.shift());\n list.splice(0, list.length, ...mixed);\n}\nconst golden = keep.map(id => tagById[id]);\nconst splitOf = {};\nfor (const id of keep) splitOf[id] = /^held/i.test(prior[id].split) ? 'Held-out' : 'Tuning';\nlet tuneLeft = Math.max(0, (s.golden_set_size - s.golden_holdout_size) - keep.filter(id => splitOf[id] === 'Tuning').length);\nconst queues = Object.values(pool);\nwhile (golden.length < s.golden_set_size && queues.some(q => q.length)) {\n for (const q of queues) if (q.length && golden.length < s.golden_set_size) golden.push(q.shift());\n}\nfor (const t of golden) if (!splitOf[t.post_id]) { if (tuneLeft > 0) { splitOf[t.post_id] = 'Tuning'; tuneLeft--; } else splitOf[t.post_id] = 'Held-out'; }\ngolden.forEach((t, i) => {\n const p = prior[t.post_id];\n const aiMain = String(t.theme || '').split(', ')[0].toLowerCase();\n log('B. Golden set (label by hand)', 'G' + String(i + 1).padStart(2, '0'), {\n post_id: t.post_id, source: t.source, text: String(t.text).slice(0, 600),\n ai_theme: t.theme, ai_return: t.return_status, ai_speaker: t.speaker, split: splitOf[t.post_id], url: t.url,\n you_theme: p ? p.theme : '', you_return: p ? p.ret : '', you_speaker: p ? p.speaker : '',\n agree: p && p.theme ? (aiMain === p.theme.split(',')[0].trim().toLowerCase() ? 'Yes' : 'No') : '',\n result: p ? 'Hand label carried over from an earlier run' : 'Waiting for your label',\n why: p ? 'The AI labelled this post again in this run; 6 Golden Set Score re-scores it by itself. Held-out posts: never change a prompt because of them.' : 'Hide the AI columns and fill Your Theme, Your Return Status and Your Speaker; 6 Golden Set Score calculates agreement and Cohen\\'s kappa by itself. Held-out posts: never change a prompt because of them.',\n });\n});\n\n// Part C - automatic quality checks: where AI output was accepted, rejected or corrected\nfor (const c of d.quote_checks) {\n log('C. Quality checks', 'Insight quote check - ' + c.item, {\n post_id: c.post_id, source: c.source, text: c.quote, ai_theme: c.ai_theme, ai_return: c.ai_return,\n result: c.result, why: c.why, url: c.url,\n });\n}\nfor (const t of tags.filter(t => !t.quote_ok)) {\n log('C. Quality checks', 'Label quote check', {\n post_id: t.post_id, source: t.source, text: t.quote || '(no quote given)', ai_theme: t.theme, ai_return: t.return_status,\n result: 'Rejected', why: 'Evidence quote is not word-for-word in the post, so it is marked \"Quote Verified = No\" in ' + (t.source_type === 'transcript' ? '6 Voice Data' : '2 Feedback Analysis'), url: t.url,\n });\n}\nfor (const t of tags.filter(t => t.off_list_themes)) {\n log('C. Quality checks', 'Theme outside the allowed list', {\n post_id: t.post_id, source: t.source, text: t.off_list_themes, ai_theme: t.theme, ai_return: t.return_status,\n result: 'Corrected', why: `AI used \"${t.off_list_themes}\", which is not a metric-tree theme; it was dropped and the post kept: ${t.theme}`, url: t.url,\n });\n}\nfor (const c of ((tags[0] || {}).rule_corrections || [])) {\n log('C. Quality checks', 'Rule check', { post_id: c.post_id, source: c.source, result: 'Corrected', why: c.why, url: c.url });\n}\nfor (const p of ((tags[0] || {}).tagging_problems || [])) {\n log('C. Quality checks', `Labelling batch ${p.batch}`, {\n result: p.dropped ? 'Rejected' : 'Corrected',\n why: p.why + (p.dropped ? ` (${plural(p.dropped, 'post')} not labelled)` : (p.count ? ` (${p.count} ignored)` : '')),\n });\n}\nfor (const i of d.insights.filter(i => i.validation_flags.length)) {\n log('C. Quality checks', `Insight check - ${i.insight_id} ${i.theme}`, {\n result: i.validation_status === 'Unverified' ? 'Rejected' : 'Flagged', why: i.validation_flags.join('; '),\n });\n}\nfor (const o of d.opportunities.filter(o => o.constraint_flag)) log('C. Quality checks', 'Brief constraint - ' + o.theme, { result: 'Flagged', why: 'The opportunity mentions \"' + o.constraint_flag + '\", a lever the brief rules out (discounts, coupons, memberships, price changes, professionals pay or management), so it cannot be a top pick. Reword it before using it.' });\nfor (const o of d.opportunities.filter(o => o.addressability_capped)) {\n log('C. Quality checks', `Addressability capped - ${o.theme}`, {\n result: 'Corrected', why: `AI rated it more addressable than the brief allows; capped because the lever is \"${o.lever}\"`,\n });\n}\nconst tq = d.tagging_quote_check;\nlog('C. Quality checks', 'Label quotes word-for-word (all posts)', {\n result: `${tq.verbatim} of ${tq.total} (${tq.total ? Math.round(100 * tq.verbatim / tq.total) : 0}%)`,\n why: 'Share of AI evidence quotes found exactly in the original post',\n});\n\n// ---------- 1 Summary ----------\nconst summary_rows = [];\nconst add = (section, item, detail) => summary_rows.push({ 'Run ID': s.run_id, 'Section': section, 'Item': item, 'Detail': String(detail) });\n\nadd('Run', 'Research goal', s.research_goal);\nadd('Run', 'Metric', s.metric_definition);\nadd('Run', 'Why it matters', s.business_context);\nadd('Run', 'Data analysed', `${cleanStats.analysed || 0} home-service posts (target ${s.target_relevant_posts}) from ${Object.keys(analysed).length} sources, ${s.collect_new_data ? 'out of ' + sum(collected) + ' collected' : 're-analysed from posts saved in earlier runs (no new collection)'}; ${d.customer_posts} relevant customer posts. Lookback ${s.lookback_days} days. India customers only: ${cleanStats.outside_india || 0} posts about other countries removed before labelling and ${outsideByAi} by the AI.`);\nadd('Run', 'Posts per source (analysed)', SOURCES.map(src => `${src}: ${analysed[src] || 0}`).join(' | '));\n\nfor (const [store, r] of Object.entries(b.ratings || {})) {\n if (r.sample_avg !== null) add('Bias correction', store, `Sample ${r.sample_avg} stars vs public ${r.public_rating}; positive reviews ${pct(r.sample_positive_share)} -> ${pct(r.target_positive_share)} after re-weighting`);\n}\nadd('Bias correction', 'Something went wrong', `${pct(b.failure_share_raw)} of posts raw -> ${pct(b.failure_share_weighted)} after re-weighting`);\nadd('Bias correction', 'Silent churners', `${b.silent_churn_posts || 0} posts where nothing went wrong but the repeat was lost; ${pct(b.went_elsewhere_share_weighted)} of customer posts handled a need outside the app`);\nfor (const [src, cc] of Object.entries(b.complaint_cap || {})) add('Bias correction', 'Complaint-site cap - ' + src, cc.posts + ' posts; something went wrong in ' + pct(cc.failure_share_raw) + ' -> counted as ' + pct(cc.failure_share_after) + '. ' + cc.note);\nadd('Metric check', 'Repeat timing (90-day window)', (rt.within || 0) + ' of ' + (rt.timing_known || 0) + ' \"booked again\" posts that say when came back within about 3 months; ' + (rt.later || 0) + ' came back later and count as a missed 90-day repeat (' + (rt.returned_posts || 0) + ' \"booked again\" posts in all)');\n\nfor (const q of d.question_answers) {\n add('Research questions', `${q.id} ${q.question}`,\n `${q.answer} [${plural(q.posts_answering, 'post')}; confidence ${q.confidence}]` + (q.example_quote ? ` e.g. \"${q.example_quote}\"` : ''));\n}\n\nd.opportunities.filter(o => o.top_pick).forEach(o =>\n add('Top opportunities', `#${o.rank} ${o.theme} (${o.total_score}/30, ${o.lever})`,\n `${o.opportunity} | ${pct(o.weighted_share)} of customer posts, nothing went wrong in ${pct(o.nothing_went_wrong)}, missed the 90-day repeat in ${pct(o.linked_to_lost_repeat)}`));\n\nconst emergingList = d.emerging || [];\nif (emergingList.length) {\n emergingList.forEach(e => add('Emerging themes (outside the codebook)', `${e.name} (${plural(e.posts, 'post')}, ${pct(e.weighted_share)} of customer posts)`,\n `${e.insight} | Metric branch: ${e.metric_branch} | ${e.new_theme ? 'Suggested as a new theme' : 'Fits an existing theme'}: ${e.why} | How might we: ${e.opportunity} | Lost the repeat or went elsewhere: ${pct(e.linked_to_lost_repeat)}; nothing went wrong: ${pct(e.nothing_went_wrong)} | Filed under: ${fmt(e.filed_under)} | ${e.verified_quotes} of ${e.cited_quotes} quotes verified`));\n} else {\n add('Emerging themes (outside the codebook)', 'None yet', `No pattern outside the codebook reached ${s.emerging_min_posts || 3} posts in this run.`);\n}\n\nconst segName = { category: 'Service category', city_tier: 'City', household: 'Household', found_uc_via: 'How they found Urban Company' };\nfor (const seg of d.segments) {\n const detail = seg.values.length\n ? seg.values.map(v => `${v.value}: ${plural(v.posts, 'post')} (${v.returned} returned, ${v.lost_or_elsewhere} lost or went elsewhere; top: ${v.top_theme})`).join(' | ')\n : 'Not enough posts state this';\n add('Segment comparison', segName[seg.segment] || seg.segment, detail);\n}\n\nadd('Company vs customers', 'What the company says vs what customers say', d.company_vs_customers.summary + ` [${d.company_vs_customers.verified_quotes} verified quotes]`);\nconst ev = d.quote_checks;\nconst cnt = (r) => ev.filter(c => c.result === r).length;\nadd('AI quality', 'Insight quotes', `${cnt('Accepted')} accepted, ${cnt('Flagged')} flagged, ${cnt('Rejected')} rejected of ${ev.length} (details in 4 AI Evidence Log, part C)`);\nadd('AI quality', 'Label quotes word-for-word', `${tq.verbatim} of ${tq.total}`);\nadd('AI quality', 'Golden set', golden.length + ' posts in 4 AI Evidence Log, part B (' + golden.filter(t => splitOf[t.post_id] === 'Tuning').length + ' tuning + ' + golden.filter(t => splitOf[t.post_id] === 'Held-out').length + ' held-out); label them by hand and 6 Golden Set Score shows agreement and Cohen\\'s kappa');\n\nd.opportunities.filter(o => o.top_pick && o.uncertainty_note).forEach(o =>\n add('Next steps', `Check in interviews: #${o.rank} ${o.theme}`, o.uncertainty_note));\nadd('Next steps', 'Label the golden set', 'Fill Your Theme, Your Return Status and Your Speaker for the 70 posts in 4 AI Evidence Log part B. Tab 6 Golden Set Score calculates agreement and Cohen\\'s kappa (tuning vs held-out) and lists every disagreement as you type.');\nif (Object.keys(fetchErrors).length) add('Next steps', 'Fix sources', `Requests failed for: ${Object.keys(fetchErrors).join(', ')}. Check keys/quota and re-run. Details: ` + JSON.stringify(Object.fromEntries(Object.entries(collectLog.sources || {}).filter(([k]) => fetchErrors[k]).map(([k, v]) => [k, v.errors]))).slice(0, 400));\n\nreturn [{ json: { opportunity_rows, evidence_rows, summary_rows } }];\n"
+      },
+      "id": "67ec1b1b-1a40-458d-a1c0-69a4e9674913",
+      "name": "Create Final Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        1584
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "summary_rows",
+        "options": {}
+      },
+      "id": "de3fc0b4-975b-4f06-ac3b-7d750948761d",
+      "name": "Split Summary",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Your keys').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "1 Summary",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "a2b6f5a3-be93-4681-b04b-ab3e6666fbbe",
+      "name": "Save Summary",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        1456
+      ],
+      "notesInFlow": true,
+      "notes": "tab: 1 Summary"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "opportunity_rows",
+        "options": {}
+      },
+      "id": "c7359cc4-abcf-4ccf-a0bf-998711807f1d",
+      "name": "Split Opportunities",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        1584
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Your keys').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "3 Opportunities",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "9aad73c1-7916-458f-8a3b-ae93f4a59965",
+      "name": "Save Opportunities",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        1584
+      ],
+      "notesInFlow": true,
+      "notes": "tab: 3 Opportunities"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "evidence_rows",
+        "options": {}
+      },
+      "id": "56f6fb34-c681-4646-be15-fa314efad039",
+      "name": "Split Evidence Log",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Your keys').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "4 AI Evidence Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "c05145fc-589f-40f4-bfe1-4ab7cb3954ad",
+      "name": "Save Evidence Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        1696
+      ],
+      "notesInFlow": true,
+      "notes": "tab: 4 AI Evidence Log"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {
+          "maxOutputTokens": 16384,
+          "temperature": 0.4
+        }
+      },
+      "id": "10cb822c-e89d-4b62-85b2-07df9347e60f",
+      "name": "Gemini Model (Research)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        800
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {
+          "maxOutputTokens": 60000,
+          "temperature": 0.1
+        }
+      },
+      "id": "5bd5d1c7-be5e-44fc-8704-605f8dd804e2",
+      "name": "Gemini Model (Tagging)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        656,
+        1264
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {
+          "maxOutputTokens": 32768,
+          "temperature": 0.2
+        }
+      },
+      "id": "6aa974c6-84f8-4fc6-9f3c-7aec804191a3",
+      "name": "Gemini Model (Insights)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1760
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Your keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Your keys": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Setup & Config Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Setup & Config Check": {
+      "main": [
+        [
+          {
+            "node": "Check Sheet Access",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Sheet Access": {
+      "main": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse Research Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Research Plan": {
+      "main": [
+        [
+          {
+            "node": "Trustpilot Reviews (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trustpilot Reviews (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Download Investor Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Investor Reports": {
+      "main": [
+        [
+          {
+            "node": "Extract Report Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Report Text": {
+      "main": [
+        [
+          {
+            "node": "Collect All Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect All Sources": {
+      "main": [
+        [
+          {
+            "node": "Standardize Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Standardize Data": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Validate & Enrich",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Enrich": {
+      "main": [
+        [
+          {
+            "node": "Save Raw Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Raw Data": {
+      "main": [
+        [
+          {
+            "node": "Clean & Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean & Prepare": {
+      "main": [
+        [
+          {
+            "node": "AI Tagging Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Tagging Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse Tags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Tags": {
+      "main": [
+        [
+          {
+            "node": "Save Tagged Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Tagged Data": {
+      "main": [
+        [
+          {
+            "node": "Group by Themes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group by Themes": {
+      "main": [
+        [
+          {
+            "node": "Count Unique Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count Unique Evidence": {
+      "main": [
+        [
+          {
+            "node": "Generate Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Insights": {
+      "main": [
+        [
+          {
+            "node": "Evidence Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evidence Validation": {
+      "main": [
+        [
+          {
+            "node": "Compare Opportunities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare Opportunities": {
+      "main": [
+        [
+          {
+            "node": "Rank & Prioritize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank & Prioritize": {
+      "main": [
+        [
+          {
+            "node": "Create Final Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Final Report": {
+      "main": [
+        [
+          {
+            "node": "Split Summary",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split Opportunities",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split Evidence Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Summary": {
+      "main": [
+        [
+          {
+            "node": "Save Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Opportunities": {
+      "main": [
+        [
+          {
+            "node": "Save Opportunities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Evidence Log": {
+      "main": [
+        [
+          {
+            "node": "Save Evidence Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model (Research)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model (Tagging)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Tagging Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model (Insights)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Insights",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "staticData": null
+}

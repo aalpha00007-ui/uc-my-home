@@ -1,0 +1,187 @@
+{
+  "note": "Blind test: the expected answers were written before the reader saw these sets.",
+  "held_out": {
+    "descriptions": 35,
+    "expected": 97,
+    "right": 93,
+    "wrong": 2,
+    "extra": 1,
+    "missed": 2,
+    "dates_expected": 34,
+    "dates_right": 32,
+    "wrong_dates": 2,
+    "all_right": 30,
+    "precision_pct": 96.9,
+    "recall_pct": 95.9,
+    "misses": [
+      {
+        "text": "I have an aquaguard. Not sure when the filter was changed. Water here is very hard.",
+        "field": "hard",
+        "expected": "Yes",
+        "got": null
+      },
+      {
+        "text": "We fry a lot. Chimney is 3 years old, cleaned once when we bought it.",
+        "field": "w_chimney",
+        "expected": "Over a year",
+        "got": null
+      },
+      {
+        "text": "deep cleaning only when needed. last time was before Diwali",
+        "field": "w_deep_clean",
+        "expected": "This month",
+        "got": "~3 months"
+      },
+      {
+        "text": "AC nahi hai, cooler use karte hain",
+        "field": "has_ac",
+        "expected": false,
+        "got": true
+      },
+      {
+        "text": "We have AC in two rooms. One got serviced in April, I don't remember the other.",
+        "field": "w_ac",
+        "expected": null,
+        "got": "~6 months"
+      }
+    ]
+  },
+  "held_out_keywords_only": {
+    "descriptions": 35,
+    "expected": 97,
+    "right": 93,
+    "wrong": 1,
+    "extra": 1,
+    "missed": 3,
+    "dates_expected": 34,
+    "dates_right": 32,
+    "wrong_dates": 2,
+    "all_right": 30,
+    "precision_pct": 97.9,
+    "recall_pct": 95.9,
+    "misses": [
+      {
+        "text": "We own our flat. Saw cockroaches in the kitchen last week.",
+        "field": "owned_p",
+        "expected": "Owned",
+        "got": null
+      },
+      {
+        "text": "I have an aquaguard. Not sure when the filter was changed. Water here is very hard.",
+        "field": "hard",
+        "expected": "Yes",
+        "got": null
+      },
+      {
+        "text": "We fry a lot. Chimney is 3 years old, cleaned once when we bought it.",
+        "field": "w_chimney",
+        "expected": "Over a year",
+        "got": null
+      },
+      {
+        "text": "deep cleaning only when needed. last time was before Diwali",
+        "field": "w_deep_clean",
+        "expected": "This month",
+        "got": "~3 months"
+      },
+      {
+        "text": "We have AC in two rooms. One got serviced in April, I don't remember the other.",
+        "field": "w_ac",
+        "expected": null,
+        "got": "~6 months"
+      }
+    ]
+  },
+  "messy": {
+    "descriptions": 15,
+    "expected": 27,
+    "right": 24,
+    "wrong": 0,
+    "extra": 0,
+    "missed": 3,
+    "dates_expected": 6,
+    "dates_right": 4,
+    "wrong_dates": 0,
+    "all_right": 12,
+    "precision_pct": 100.0,
+    "recall_pct": 88.9,
+    "misses": [
+      {
+        "text": "Aircondtioner cleaned last yr",
+        "field": "w_ac",
+        "expected": "~1 year",
+        "got": null
+      },
+      {
+        "text": "washing machin is top loader. AC servicing pending since 2 years",
+        "field": "w_ac",
+        "expected": "Over a year",
+        "got": null
+      },
+      {
+        "text": "gyser ka service 1 saal pehle hua tha, paani khaara hai",
+        "field": "hard",
+        "expected": "Yes",
+        "got": null
+      }
+    ]
+  },
+  "messy_keywords_only": {
+    "descriptions": 15,
+    "expected": 27,
+    "right": 20,
+    "wrong": 0,
+    "extra": 0,
+    "missed": 7,
+    "dates_expected": 6,
+    "dates_right": 3,
+    "wrong_dates": 0,
+    "all_right": 10,
+    "precision_pct": 100.0,
+    "recall_pct": 74.1,
+    "misses": [
+      {
+        "text": "geysr was servised 6 mnths ago",
+        "field": "has_geyser",
+        "expected": true,
+        "got": null
+      },
+      {
+        "text": "geysr was servised 6 mnths ago",
+        "field": "w_geyser",
+        "expected": "~6 months",
+        "got": null
+      },
+      {
+        "text": "Aircondtioner cleaned last yr",
+        "field": "has_ac",
+        "expected": true,
+        "got": null
+      },
+      {
+        "text": "Aircondtioner cleaned last yr",
+        "field": "w_ac",
+        "expected": "~1 year",
+        "got": null
+      },
+      {
+        "text": "kockroaches everywhere in kitchen",
+        "field": "pests_p",
+        "expected": "Yes",
+        "got": null
+      },
+      {
+        "text": "washing machin is top loader. AC servicing pending since 2 years",
+        "field": "w_ac",
+        "expected": "Over a year",
+        "got": null
+      },
+      {
+        "text": "gyser ka service 1 saal pehle hua tha, paani khaara hai",
+        "field": "hard",
+        "expected": "Yes",
+        "got": null
+      }
+    ]
+  }
+}

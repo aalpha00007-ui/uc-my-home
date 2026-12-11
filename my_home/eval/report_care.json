@@ -1,0 +1,41 @@
+{
+  "dates_as_of": "2026-11-29",
+  "care_list_checks": [
+    {
+      "case": "Everything done a month ago, no pests",
+      "passed": true
+    },
+    {
+      "case": "Can't remember any dates, no pests",
+      "passed": true
+    },
+    {
+      "case": "No dates, inside the AC summer window (10 Feb): AC is Not sure, not Due",
+      "passed": true
+    },
+    {
+      "case": "No pests seen",
+      "passed": true
+    },
+    {
+      "case": "Pests seen, treated a month ago",
+      "passed": true
+    },
+    {
+      "case": "No salon rhythm given",
+      "passed": true
+    },
+    {
+      "case": "Rented home: water tank",
+      "passed": true
+    },
+    {
+      "case": "AC serviced in October covers the coming summer",
+      "passed": true
+    },
+    {
+      "case": "Pest control just done, pests question not answered",
+      "passed": true
+    }
+  ]
+}

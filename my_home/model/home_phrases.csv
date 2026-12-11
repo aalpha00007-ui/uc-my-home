@@ -1,0 +1,602 @@
+text,label
+ac,ac
+a.c.,ac
+a/c,ac
+a c,ac
+acs,ac
+ac's,ac
+the ac,ac
+my ac,ac
+our ac,ac
+2 acs,ac
+two acs,ac
+ac unit,ac
+ac units,ac
+air conditioner,ac
+air conditioners,ac
+airconditioner,ac
+air-conditioner,ac
+air conditioning,ac
+aircon,ac
+air con,ac
+split ac,ac
+split acs,ac
+window ac,ac
+inverter ac,ac
+split unit,ac
+window unit,ac
+indoor unit,ac
+outdoor unit,ac
+ac service,ac
+ac servicing,ac
+ac ki service,ac
+ac ki servicing,ac
+ac ka service,ac
+ac jet service,ac
+ac gas,ac
+ac filter,ac
+ac filters,ac
+ac repair,ac
+ac cleaning,ac
+ac wala,ac
+voltas ac,ac
+daikin,ac
+daikin ac,ac
+voltas,ac
+blue star ac,ac
+bluestar,ac
+lloyd ac,ac
+lloyd,ac
+hitachi ac,ac
+carrier ac,ac
+lg ac,ac
+samsung ac,ac
+panasonic ac,ac
+acc,ac
+aac,ac
+r.o.,ro
+ro,ro
+r o,ro
+ro purifier,ro
+ro water purifier,ro
+water purifier,ro
+water purifiers,ro
+purifier,ro
+purifiers,ro
+purifire,ro
+purifer,ro
+purifiar,ro
+puryfier,ro
+water filter,ro
+drinking water filter,ro
+the purifier,ro
+kent,ro
+kent ro,ro
+aquaguard,ro
+aqua guard,ro
+aquagaurd,ro
+livpure,ro
+pureit,ro
+pure it,ro
+ao smith ro,ro
+ro filter,ro
+ro filters,ro
+ro ka filter,ro
+ro service,ro
+ro servicing,ro
+ro membrane,ro
+membrane,ro
+candle filter,ro
+uv purifier,ro
+ro machine,ro
+paani ka filter,ro
+pani ka filter,ro
+peene ka paani,ro
+peene ka pani,ro
+purifier filter,ro
+geyser,geyser
+geysers,geyser
+geezer,geyser
+geysar,geyser
+gyser,geyser
+gizer,geyser
+giser,geyser
+geysor,geyser
+geyzer,geyser
+water heater,geyser
+water heaters,geyser
+bathroom heater,geyser
+instant geyser,geyser
+storage geyser,geyser
+racold,geyser
+racold geyser,geyser
+bajaj geyser,geyser
+havells geyser,geyser
+crompton geyser,geyser
+v-guard geyser,geyser
+ao smith geyser,geyser
+hot water,geyser
+garam pani,geyser
+garam paani,geyser
+nahane ka paani,geyser
+geyser ki service,geyser
+geyser service,geyser
+geyser check,geyser
+chimney,chimney
+chimneys,chimney
+chimny,chimney
+chimeny,chimney
+chimni,chimney
+chimeney,chimney
+kitchen chimney,chimney
+kitchen hood,chimney
+cooker hood,chimney
+range hood,chimney
+exhaust hood,chimney
+electric chimney,chimney
+auto clean chimney,chimney
+elica,chimney
+elica chimney,chimney
+faber,chimney
+faber chimney,chimney
+hindware chimney,chimney
+glen chimney,chimney
+sunflame chimney,chimney
+chimney filter,chimney
+chimney filters,chimney
+chimney ki safai,chimney
+chimney cleaning,chimney
+rasoi ki chimney,chimney
+sofa,sofa
+sofas,sofa
+sofa set,sofa
+soffa,sofa
+sopha,sofa
+couch,sofa
+couches,sofa
+settee,sofa
+fabric sofa,sofa
+recliner,sofa
+recliners,sofa
+sectional,sofa
+l shaped sofa,sofa
+sofa cum bed,sofa
+upholstery,sofa
+sofa cleaning,sofa
+sofa shampoo,sofa
+sofa shampooing,sofa
+sofa ki safai,sofa
+sofa ki dhulai,sofa
+sofa clean,sofa
+washing machine,washer
+washing machines,washer
+washing mashine,washer
+washin machine,washer
+washer,washer
+front load,washer
+front loader,washer
+front load washing machine,washer
+top load,washer
+top loader,washer
+semi automatic,washer
+fully automatic washing machine,washer
+ifb,washer
+ifb washing machine,washer
+whirlpool washing machine,washer
+lg washing machine,washer
+samsung washing machine,washer
+kapde dhone ki machine,washer
+deep clean,deep_clean
+deep cleaning,deep_clean
+deep-clean,deep_clean
+deep cleaned,deep_clean
+full home cleaning,deep_clean
+full house cleaning,deep_clean
+home cleaning,deep_clean
+house cleaning,deep_clean
+home deep clean,deep_clean
+house deep clean,deep_clean
+deep clean the house,deep_clean
+clean the house,deep_clean
+bathroom cleaning,deep_clean
+kitchen cleaning,deep_clean
+bathroom and kitchen cleaning,deep_clean
+bathroom deep clean,deep_clean
+kitchen deep clean,deep_clean
+ghar ki safai,deep_clean
+ghar ki deep safai,deep_clean
+poore ghar ki safai,deep_clean
+deep safai,deep_clean
+cleaning service,deep_clean
+cleaners came,deep_clean
+full cleaning,deep_clean
+diwali cleaning,deep_clean
+diwali ki safai,deep_clean
+move in cleaning,deep_clean
+pest control,pest_control
+pest-control,pest_control
+pestcontrol,pest_control
+pest treatment,pest_control
+cockroach treatment,pest_control
+cockroach control,pest_control
+termite treatment,pest_control
+anti termite,pest_control
+gel treatment,pest_control
+bed bug treatment,pest_control
+pest control wala,pest_control
+pest control karwaya,pest_control
+fumigation,pest_control
+hicare,pest_control
+rentokil,pest_control
+spray for cockroaches,pest_control
+cockroaches,pests
+cockroach,pests
+roaches,pests
+cockroach problem,pests
+cocroach,pests
+cockroches,pests
+termites,pests
+termite,pests
+bed bugs,pests
+bedbugs,pests
+bed bug,pests
+rats,pests
+rat,pests
+mice,pests
+chuhe,pests
+chuha,pests
+keede,pests
+kide,pests
+keeda,pests
+kide makode,pests
+cheenti,pests
+cheentiyan,pests
+ants,pests
+deemak,pests
+dimak,pests
+khatmal,pests
+seen pests,pests
+pests,pests
+dog,pets
+dogs,pets
+puppy,pets
+pup,pets
+cat,pets
+cats,pets
+kitten,pets
+pet,pets
+pets,pets
+pet dog,pets
+pet cat,pets
+labrador,pets
+golden retriever,pets
+beagle,pets
+indie dog,pets
+german shepherd,pets
+pug,pets
+shih tzu,pets
+kutta,pets
+kutte,pets
+billi,pets
+billiyan,pets
+rabbit,pets
+dog hair,pets
+pet hair,pets
+kids,kids
+kid,kids
+children,kids
+child,kids
+small kids,kids
+small children,kids
+baby,kids
+babies,kids
+toddler,kids
+toddlers,kids
+infant,kids
+little ones,kids
+bachche,kids
+bacche,kids
+bache,kids
+baccha,kids
+bacha,kids
+bachcha,kids
+bachchon,kids
+chhote bachche,kids
+chote bache,kids
+rent,rent
+rented,rent
+on rent,rent
+rented flat,rent
+rented house,rent
+rented apartment,rent
+rental,rent
+renting,rent
+we rent,rent
+tenant,rent
+tenants,rent
+landlord,rent
+landlady,rent
+kiraye,rent
+kiraya,rent
+kiraye ka,rent
+kiraaye,rent
+kirayedar,rent
+pg,rent
+paying guest,rent
+lease,rent
+leased,rent
+own house,own
+own flat,own
+own home,own
+own apartment,own
+our own house,own
+our own flat,own
+owned,own
+own the flat,own
+own the house,own
+apna ghar,own
+apna flat,own
+khud ka ghar,own
+khud ka flat,own
+self owned,own
+homeowner,own
+home owner,own
+bought the flat,own
+hard water,hard_water
+soft water,hard_water
+white marks,hard_water
+white spots,hard_water
+white stains,hard_water
+salt marks,hard_water
+limescale,hard_water
+scale build up,hard_water
+salty water,hard_water
+khara paani,hard_water
+khara pani,hard_water
+borewell water,hard_water
+bore water,hard_water
+high tds,hard_water
+tds is high,hard_water
+chalky,hard_water
+white deposit,hard_water
+white deposits,hard_water
+water marks on taps,hard_water
+fry,frying
+frying,frying
+fried,frying
+fries,frying
+deep fry,frying
+deep frying,frying
+lots of frying,frying
+fry a lot,frying
+tadka,frying
+tadke,frying
+pakode,frying
+pakora,frying
+puri,frying
+poori,frying
+oily food,frying
+oily cooking,frying
+heavy cooking,frying
+light cooking,frying
+boil and steam,frying
+tel wala khana,frying
+last year,none
+6 months ago,none
+months,none
+month,none
+year,none
+years,none
+ago,none
+back,none
+pehle,none
+saal,none
+mahine,none
+mahina,none
+hafte,none
+week,none
+weeks,none
+days,none
+din,none
+march,none
+april,none
+june,none
+october,none
+september,none
+diwali,none
+summer,none
+winter,none
+last summer,none
+pichle saal,none
+pichle mahine,none
+is mahine,none
+this month,none
+last month,none
+never,none
+don't remember,none
+dont remember,none
+not sure,none
+yaad nahi,none
+pata nahi,none
+serviced,none
+service,none
+servicing,none
+cleaned,none
+cleaning,none
+clean,none
+safai,none
+saaf,none
+done,none
+got it done,none
+karwaya,none
+karwayi,none
+hua,none
+hui,none
+tha,none
+thi,none
+hai,none
+hain,none
+changed,none
+replaced,none
+badla,none
+filter,none
+filters,none
+repair,none
+technician,none
+water,none
+paani,none
+pani,none
+tank,none
+water tank,none
+society,none
+owner,none
+the owner,none
+house,none
+home,none
+flat,none
+ghar,none
+room,none
+bedroom,none
+kitchen,none
+bathroom,none
+balcony,none
+2bhk,none
+3bhk,none
+1bhk,none
+apartment,none
+building,none
+we have,none
+i have,none
+there is,none
+our,none
+my,none
+mera,none
+mere,none
+hamara,none
+hamare,none
+dono,none
+bhi,none
+aur,none
+and,none
+also,none
+fridge,none
+refrigerator,none
+tv,none
+television,none
+microwave,none
+oven,none
+cooler,none
+air cooler,none
+fan,none
+fans,none
+exhaust fan,none
+inverter,none
+mattress,none
+bed,none
+wardrobe,none
+cupboard,none
+table,none
+chair,none
+carpet,none
+curtains,none
+lights,none
+light,none
+cooking,none
+cook,none
+food,none
+gas stove,none
+stove,none
+leather sofa,none
+leather couch,none
+mosquitoes,none
+mosquito,none
+lizard,none
+lizards,none
+chhipkali,none
+my mom,none
+my wife,none
+my husband,none
+parents,none
+son,none
+daughter,none
+family,none
+we,none
+they,none
+urban company,none
+the app,none
+booked,none
+booking,none
+need help,none
+help,none
+thanks,none
+please,none
+new,none
+old,none
+naya,none
+purana,none
+lg,none
+samsung,none
+bajaj,none
+havells,none
+whirlpool,none
+ao smith,none
+smell,none
+noise,none
+sound,none
+taste,none
+leak,none
+leaking,none
+working fine,none
+works fine,none
+no problem,none
+gas heater,none
+heater,none
+room heater,none
+taps,none
+tap,none
+tiles,none
+own,none
+my own,none
+on my own,none
+white,none
+marks,none
+unit,none
+air,none
+machine,none
+split,none
+white wall,none
+hard,none
+soft,none
+heating,none
+cooling,none
+a.c,ac
+doggy,pets
+kitty,pets
+landlords,rent
+bathroom clean,deep_clean
+kitchen clean,deep_clean
+own the place,own
+we own the flat,own
+we own the house,own
+khaara,hard_water
+khara,hard_water
+water is hard,hard_water
+very hard water,hard_water
+khaara paani,hard_water
+the flat,none
+the house,none
+the home,none
+the place,none
+a flat,none
+my flat,none
+our flat,none
+my house,none
+our house,none
+flat hai,none
+ghar hai,none
+in the flat,none
+own our flat,own
+own our house,own
+own our home,own
+own our apartment,own
+own my flat,own

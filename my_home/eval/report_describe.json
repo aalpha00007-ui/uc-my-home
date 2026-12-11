@@ -1,0 +1,215 @@
+{
+  "model": "TF-IDF (words + letter groups) + logistic regression, trained in the app on model/home_phrases.csv and model/common_words.txt; no API key",
+  "tuning": {
+    "descriptions": 20,
+    "expected": 50,
+    "right": 50,
+    "wrong": 0,
+    "extra": 0,
+    "missed": 0,
+    "dates_expected": 17,
+    "dates_right": 17,
+    "wrong_dates": 0,
+    "all_right": 20,
+    "precision_pct": 100.0,
+    "recall_pct": 100.0,
+    "misses": []
+  },
+  "tuning_keywords_only": {
+    "descriptions": 20,
+    "expected": 50,
+    "right": 50,
+    "wrong": 0,
+    "extra": 0,
+    "missed": 0,
+    "dates_expected": 17,
+    "dates_right": 17,
+    "wrong_dates": 0,
+    "all_right": 20,
+    "precision_pct": 100.0,
+    "recall_pct": 100.0,
+    "misses": []
+  },
+  "held_out": {
+    "descriptions": 35,
+    "expected": 97,
+    "right": 95,
+    "wrong": 1,
+    "extra": 0,
+    "missed": 1,
+    "dates_expected": 34,
+    "dates_right": 32,
+    "wrong_dates": 1,
+    "all_right": 33,
+    "precision_pct": 99.0,
+    "recall_pct": 97.9,
+    "misses": [
+      {
+        "text": "We fry a lot. Chimney is 3 years old, cleaned once when we bought it.",
+        "field": "w_chimney",
+        "expected": "Over a year",
+        "got": null
+      },
+      {
+        "text": "deep cleaning only when needed. last time was before Diwali",
+        "field": "w_deep_clean",
+        "expected": "This month",
+        "got": "~3 months"
+      }
+    ]
+  },
+  "held_out_keywords_only": {
+    "descriptions": 35,
+    "expected": 97,
+    "right": 94,
+    "wrong": 1,
+    "extra": 0,
+    "missed": 2,
+    "dates_expected": 34,
+    "dates_right": 32,
+    "wrong_dates": 1,
+    "all_right": 32,
+    "precision_pct": 98.9,
+    "recall_pct": 96.9,
+    "misses": [
+      {
+        "text": "I have an aquaguard. Not sure when the filter was changed. Water here is very hard.",
+        "field": "hard",
+        "expected": "Yes",
+        "got": null
+      },
+      {
+        "text": "We fry a lot. Chimney is 3 years old, cleaned once when we bought it.",
+        "field": "w_chimney",
+        "expected": "Over a year",
+        "got": null
+      },
+      {
+        "text": "deep cleaning only when needed. last time was before Diwali",
+        "field": "w_deep_clean",
+        "expected": "This month",
+        "got": "~3 months"
+      }
+    ]
+  },
+  "messy": {
+    "descriptions": 15,
+    "expected": 27,
+    "right": 27,
+    "wrong": 0,
+    "extra": 0,
+    "missed": 0,
+    "dates_expected": 6,
+    "dates_right": 6,
+    "wrong_dates": 0,
+    "all_right": 15,
+    "precision_pct": 100.0,
+    "recall_pct": 100.0,
+    "misses": []
+  },
+  "messy_keywords_only": {
+    "descriptions": 15,
+    "expected": 27,
+    "right": 22,
+    "wrong": 0,
+    "extra": 0,
+    "missed": 5,
+    "dates_expected": 6,
+    "dates_right": 4,
+    "wrong_dates": 0,
+    "all_right": 12,
+    "precision_pct": 100.0,
+    "recall_pct": 81.5,
+    "misses": [
+      {
+        "text": "geysr was servised 6 mnths ago",
+        "field": "has_geyser",
+        "expected": true,
+        "got": null
+      },
+      {
+        "text": "geysr was servised 6 mnths ago",
+        "field": "w_geyser",
+        "expected": "~6 months",
+        "got": null
+      },
+      {
+        "text": "Aircondtioner cleaned last yr",
+        "field": "has_ac",
+        "expected": true,
+        "got": null
+      },
+      {
+        "text": "Aircondtioner cleaned last yr",
+        "field": "w_ac",
+        "expected": "~1 year",
+        "got": null
+      },
+      {
+        "text": "kockroaches everywhere in kitchen",
+        "field": "pests_p",
+        "expected": "Yes",
+        "got": null
+      }
+    ]
+  },
+  "blind": {
+    "note": "Blind test: the expected answers were written before the reader saw these sets.",
+    "held_out": {
+      "descriptions": 35,
+      "expected": 97,
+      "right": 93,
+      "wrong": 2,
+      "extra": 1,
+      "missed": 2,
+      "dates_expected": 34,
+      "dates_right": 32,
+      "wrong_dates": 2,
+      "all_right": 30,
+      "precision_pct": 96.9,
+      "recall_pct": 95.9
+    },
+    "held_out_keywords_only": {
+      "descriptions": 35,
+      "expected": 97,
+      "right": 93,
+      "wrong": 1,
+      "extra": 1,
+      "missed": 3,
+      "dates_expected": 34,
+      "dates_right": 32,
+      "wrong_dates": 2,
+      "all_right": 30,
+      "precision_pct": 97.9,
+      "recall_pct": 95.9
+    },
+    "messy": {
+      "descriptions": 15,
+      "expected": 27,
+      "right": 24,
+      "wrong": 0,
+      "extra": 0,
+      "missed": 3,
+      "dates_expected": 6,
+      "dates_right": 4,
+      "wrong_dates": 0,
+      "all_right": 12,
+      "precision_pct": 100.0,
+      "recall_pct": 88.9
+    },
+    "messy_keywords_only": {
+      "descriptions": 15,
+      "expected": 27,
+      "right": 20,
+      "wrong": 0,
+      "extra": 0,
+      "missed": 7,
+      "dates_expected": 6,
+      "dates_right": 3,
+      "wrong_dates": 0,
+      "all_right": 10,
+      "precision_pct": 100.0,
+      "recall_pct": 74.1
+    }
+  }
+}
