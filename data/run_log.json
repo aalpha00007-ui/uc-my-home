@@ -6,7 +6,7 @@
     "ask the engine": "Gemini"
   },
   "seed": {
-    "run_id": "run_2026-11-24T17-44-26",
+    "run_id": "run_n8n_seed",
     "file": "Urban Company Discovery Engine - Data (final)",
     "n8n_note": "1,000 home-service posts sent to Gemini (target 1,000) from 10 sources, out of 5,087 collected; 892 labelled posts were saved, and 577 of them are relevant after the code checks. Lookback 365 days. India customers only: 9 posts about other countries removed before labelling and 10 by the AI.",
     "collected_before_dedupe": 5087,
@@ -14,7 +14,7 @@
   },
   "runs": [
     {
-      "at": "run_2026-11-24T17-44-26",
+      "at": "run_n8n_seed",
       "step": "seed import",
       "records": 4503,
       "coded": 892,
