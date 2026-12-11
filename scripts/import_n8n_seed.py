@@ -165,7 +165,7 @@ def main(path):
         "seed": {"run_id": run_id, "file": "Urban Company Discovery Engine - Data (final)",
                  "n8n_note": s(collected_line.iat[0]) if len(collected_line) else "",
                  "collected_before_dedupe": 5087,
-                 "sample_note": "The n8n run coded a 1,000-post sample of candidates; run.py codes every candidate."},
+                 "sample_note": "The n8n run sent a 1,000-post sample of candidates to Gemini and saved 892 labelled posts; run.py codes every candidate."},
         "runs": [{"at": run_id, "step": "seed import", "records": len(rec), "coded": len(coded),
                   "gate_counts": coded["gate_status"].value_counts().to_dict()}],
     }
