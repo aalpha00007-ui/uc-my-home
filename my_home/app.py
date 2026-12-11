@@ -47,7 +47,7 @@ CUSTOM = "Custom"
 # home would be an answer this customer never gave.
 ANSWER_KEYS = ["kit", "hard", "sofa_who", "fried_p", "rhythm", "rhythm_months", "rhythm_months_w", "pests_p",
                "owned_p", "salon_rhythm"] + [f"w_{k}" for k in DATED + ["pest", "salon"]]
-VIEW_KEYS = ["dismissed", "remind_open", "reading", "read_text", "order", "order_sig", "shown"]
+VIEW_KEYS = ["dismissed", "remind_open", "reading", "read_text", "read_set", "order", "order_sig", "shown"]
 
 SCENARIO = "A scenario from our research"
 OWN = "Your own home"
@@ -144,16 +144,32 @@ def read_words(text: str, job: str):
     booked = JOBS[job]
     r = reader.read(text, TODAY, booked=READER_BOOKED.get(booked, booked))
     got = r.state()
-    kit = set(s.get("kit") or [])
+    # A new description replaces what the last one said: answers that came only from the old words are cleared
+    # first, so nothing the customer no longer says stays on a card. Their own taps are kept.
+    before = s.get("read_set") or {}
+    for fld in before.get("fields", []):
+        s.pop(fld, None)
+    kit = set(s.get("kit") or []) - set(before.get("kit_added", []))
+    added = []
     for a in reader.APPLIANCES:
         if f"has_{a}" in got:
-            (kit.add if got[f"has_{a}"] else kit.discard)(KIT_LABEL[a])
+            label = KIT_LABEL[a]
+            if got[f"has_{a}"]:
+                if label not in kit:
+                    added.append(label)
+                kit.add(label)
+            else:
+                kit.discard(label)
     s["kit"] = [k for k in KIT if k in kit]
+    fields = []
     for fld, value in got.items():
         if not fld.startswith("has_"):
             s[fld] = value
+            fields.append(fld)
     if "rhythm_months" in got:
         s["rhythm_months_w"] = got["rhythm_months"]
+        fields.append("rhythm_months_w")
+    s["read_set"] = {"fields": fields, "kit_added": added}
     s["read_text"] = text
     s["read_id"] = s.get("read_id", 0) + 1
     s["reading"] = {"answers": [(a.field, a.value, a.quote) for a in r.answers], "dropped": r.dropped,

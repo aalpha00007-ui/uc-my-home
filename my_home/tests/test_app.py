@@ -76,6 +76,37 @@ def test_own_home_with_taps_only():
         assert not at.exception and any(b.label == "Undo" for b in at.button)
 
 
+def test_a_new_description_replaces_the_old_answers():
+    at = start()
+    at.radio(key="start").set_value(OWN).run()
+    at.selectbox(key="job_w").set_value("AC service or repair").run()
+    at.selectbox(key="city_w").set_value("Delhi NCR").run()
+    at.text_area(key="desc").set_value("We have a fabric sofa, cleaned about a year ago. We have two dogs.").run()
+    show(at)
+    old = set(at.session_state["read_set"]["fields"])
+    assert "Fabric sofa" in at.pills(key="kit").value and old
+    at.text_area(key="desc").set_value("Just an AC at home, serviced 4 months ago.").run()
+    show(at)
+    assert not at.exception
+    assert "Fabric sofa" not in at.pills(key="kit").value and "AC" in at.pills(key="kit").value
+    for fld in old - set(at.session_state["read_set"]["fields"]):
+        assert fld not in at.session_state                               # nothing from the first words is left
+
+
+def test_a_tap_survives_a_new_description():
+    at = start()
+    at.radio(key="start").set_value(OWN).run()
+    at.selectbox(key="job_w").set_value("AC service or repair").run()
+    at.selectbox(key="city_w").set_value("Delhi NCR").run()
+    at.pills(key="kit").set_value(["Geyser"]).run()
+    at.text_area(key="desc").set_value("We have a fabric sofa, cleaned about a year ago.").run()
+    show(at)
+    at.text_area(key="desc").set_value("Just an AC at home, serviced 4 months ago.").run()
+    show(at)
+    kit = at.pills(key="kit").value
+    assert "Geyser" in kit and "AC" in kit and "Fabric sofa" not in kit
+
+
 def test_switching_back_to_the_scenario_starts_clean():
     at = start()
     show(at)
