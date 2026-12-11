@@ -120,6 +120,7 @@ def clear_answers():
     s = st.session_state
     for k in ANSWER_KEYS + VIEW_KEYS:
         s.pop(k, None)
+    s["kit"] = []           # the taps row is always on screen, so set it empty: dropping the key lets the browser resend old taps
 
 
 def use_scenario():
