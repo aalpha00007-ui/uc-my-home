@@ -123,8 +123,8 @@ change the brief rules out. The need the project acts on, knowing when the next 
 Code checked all 892 labels in three ways before any of them was counted; 17 failed and are not in any number.
 
 - **Allowed values:** every field is present and uses a value from the codebook.
-- **Exact quote:** the quote Gemini gives must be found, character for character, in the post itself, so no label
-  rests on invented text.
+- **Exact quote:** the quote Gemini gives must be found, character for character, in the post itself, so every label
+  is tied to words the customer actually wrote.
 - **Logic:** labels must not contradict each other. For example, a post marked not relevant cannot also be coded, and
   "nothing went wrong" cannot sit with a poor-job theme.
 
@@ -132,8 +132,8 @@ Code checked all 892 labels in three ways before any of them was counted; 17 fai
 |---|---|---|---|---|
 | Gemini (n8n workflow) | 892 | 875 | 17 | 12 quotes not found word for word in the post; 5 posts marked not relevant but still coded |
 
-The n8n labels had no retries. Through run.py, a failed output gets one retry with the reasons, and is rejected if it
-fails again.
+The n8n run had no second attempts. When run.py labels a post, Gemini is told why its answer failed and tries once
+more; a second failure is rejected.
 
 ## Golden set: 20 posts checked by hand
 
