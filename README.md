@@ -53,6 +53,8 @@ Gemini's free tier has daily limits, so `label` sends 8 posts per call at 10 cal
 ```bash
 python run.py golden          # picks 20 posts at random across sources and writes a labelling sheet
 python run.py golden-rerun    # labels those 20 posts with the engine's prompt (engine/label.py)
+python run.py relabel         # labels all 892 posts with that prompt, into data/engine_prompt_full_run.csv
+python scripts/check_full_run.py   # compares that full run with the labels behind the counts
 ```
 
 The 20 posts in `data/golden_set.csv` were picked at random across sources (seed 42) before any labelling. Their
@@ -61,7 +63,8 @@ in a Google Sheet. The Quality checks tab opens with **Golden set results** for 
 (`data/golden_rerun.csv`, the same result My Home shows): cases passed, right behaviour and all checks passed,
 agreement and Cohen's kappa per field, and every case (G01 to G20, in English) with my label, the AI's label and pass
 or fail. Its caption gives the same score for the n8n labels behind the dashboard's counts. Both apps score it with
-the same code in `engine/analysis.py`.
+the same code in `engine/analysis.py`. On all 892 posts the engine's prompt fills in answers the posts don't give
+(`scripts/check_full_run.py` shows it), so the counts stay on the n8n labels.
 
 ## 5. Put it online (Streamlit Community Cloud, free)
 

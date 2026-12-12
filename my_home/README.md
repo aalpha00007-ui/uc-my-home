@@ -87,7 +87,7 @@ The full record is in [AI_EVIDENCE_LOG.md](../AI_EVIDENCE_LOG.md).
 Run from this folder:
 
 ```
-python -m pytest -q tests          # 53 tests: care list, reader, a headless run of the app's steps, golden set = dashboard
+python -m pytest -q tests          # 55 tests: care list, reader, a headless run of the app's steps, golden set = dashboard
 python eval/run_describe_eval.py   # the reader on 3 test sets; writes eval/report_describe.json
 python eval/run_care_checks.py     # care-list checks; writes eval/report_care.json
 ```

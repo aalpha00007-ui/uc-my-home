@@ -8,6 +8,8 @@ Run on your laptop (needs internet and your keys in .env):
     python run.py label --limit 1500   # Gemini coding + quality gates
     python run.py golden               # pick 20 posts at random for the golden set (labelling sheet, AI labels hidden)
     python run.py golden-rerun         # label the 20 golden posts again with the current instructions
+    python run.py relabel              # label the posts in data/coded.csv with the current instructions, into
+                                       # data/engine_prompt_full_run.csv (data/coded.csv is not changed)
     python run.py all                  # collect -> prefilter -> label
 
 Then commit the data/ folder and Streamlit Cloud redeploys the dashboard.
@@ -108,9 +110,28 @@ def cmd_golden_rerun(rpm):
     print(f"Wrote data/golden_rerun.csv: {len(out)} posts labelled again with the current instructions")
 
 
+def cmd_relabel(rpm, batch):
+    """Label the posts in data/coded.csv with the current instructions (engine/label.py) and save the result as
+    data/engine_prompt_full_run.csv; data/coded.csv is not changed. Big batches, and posts that fail a check are
+    retried together at the end, so the free tier's daily call limit goes far; it resumes from
+    data/cache/relabel.jsonl if stopped. Set GEMINI_MODEL to keep one model. Compare with scripts/check_full_run.py."""
+    rec, coded = _read(REC), _read(CODED)
+    posts = rec[rec["record_id"].isin(coded["record_id"])]
+    out = label.label_records(posts, "run_engine_prompt_full", batch_size=batch, rpm=rpm,
+                              cache=os.path.join(DATA, "cache", "relabel.jsonl"), retry_at_end=True)
+    if len(out) < len(posts):
+        print(f"{len(out)} of {len(posts)} labelled so far; run again to finish.")
+        return
+    out = out.set_index("record_id").loc[coded["record_id"]].reset_index()
+    for col in ("source", "link", "date", "rating"):
+        out[col] = coded[col].values
+    out.reindex(columns=coded.columns).fillna("").to_csv(os.path.join(DATA, "engine_prompt_full_run.csv"), index=False)
+    print(out["gate_status"].value_counts())
+
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("step", choices=["collect", "prefilter", "label", "golden", "golden-rerun", "all"])
+    p.add_argument("step", choices=["collect", "prefilter", "label", "golden", "golden-rerun", "relabel", "all"])
     p.add_argument("--sources", nargs="*", default=list(collect.SOURCES))
     p.add_argument("--limit", type=int, default=None, help="max posts to code this run")
     p.add_argument("--rpm", type=int, default=int(os.getenv("GEMINI_RPM", "10")),
@@ -128,6 +149,8 @@ def main():
         cmd_golden()
     if a.step == "golden-rerun":
         cmd_golden_rerun(a.rpm)
+    if a.step == "relabel":
+        cmd_relabel(a.rpm, 60 if a.batch == 8 else a.batch)
 
 
 if __name__ == "__main__":

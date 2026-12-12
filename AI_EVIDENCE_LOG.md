@@ -205,8 +205,8 @@ customers and both price complaints right, and adds no category the post doesn't
 not 20 of 20: two posts differ on who is speaking (a job seeker and a vlog about an electrician, labelled "Other"
 instead of "Professional"), a comment about maids is counted as a customer post, and on a few answers (G17's return
 status, G20's category) the AI's reading is arguably as good as mine. The rules were written with these 20 posts in
-view, so a check on 20 fresh posts would confirm them. That prompt has not labelled the full set, so every count in
-the deck comes from the n8n labels.
+view, so a check on 20 fresh posts would confirm them. Run on all 892 posts, the same prompt fills in answers the
+posts don't give (item 7 under "AI output I overruled"), so every count in the deck comes from the n8n labels.
 
 ## AI output I overruled
 
@@ -237,6 +237,16 @@ Each of these can be checked in the repo or on the dashboard.
 6. **Checked My Home's readings by hand.** The in-app reader's blind tests and sample descriptions are checked against
    the customer's own words; the tricky cases and known gaps are listed under "My Home: reading the customer's own
    words".
+7. **Kept the n8n labels after the engine's prompt labelled all 892 posts.** Gemini (gemini-3.6-flash) labelled every
+   post again with the prompt in engine/label.py, 60 posts per call on the free tier (data/engine\_prompt\_full\_run.csv).
+   On the golden set it gets the reasons right (primary theme 11 of 12, against 4 of 12) and agrees on 100 of 112
+   answers, but it fills in fields the posts don't give. It marks 206 more posts as going back to Urban Company for the
+   next job, and only 14 of those posts use any words about booking again; it gives "routine upkeep" as the trigger for
+   134 more posts, and only 4 of those mention a schedule (scripts/check\_full\_run.py reproduces both counts). On the
+   golden set, "who they turn to next" falls from 11 of 12 to 7 of 12 for the same reason. Using these labels would
+   have reversed two findings, where the next job goes and how needs arise, on answers nobody gave. Reason: a label
+   has to rest on what the post says, so every count stays on the n8n labels, which say "Not stated" when the post
+   doesn't say.
 
 ## Two biases in public posts
 
@@ -411,11 +421,12 @@ show the customer why; a date from a purchase ("cleaned once when we bought it")
 six weeks back) is read as \~3 months where the test says *This month*; and in Hinglish, the quote for owning or
 renting can be narrower than the words that carry the meaning.
 
-**Unit tests:** 53 in all (my\_home/tests/): 25 on the care list, 19 on the reader (junk text never crashes, "no"
+**Unit tests:** 55 in all (my\_home/tests/): 25 on the care list, 19 on the reader (junk text never crashes, "no"
 means no, "don't remember" is never a date, every answer is allowed and quoted word for word, clashes cancel, the
-booking wins, ages aren't dates, the re-check passes on real readings and catches bad ones), 8 that run the app
-headless through its steps (including that its golden-set table has one row for each of the 20 checked posts, shown in
-English), and 1 that checks My Home's golden-set numbers match the discovery dashboard's.
+booking wins, ages aren't dates, the re-check passes on real readings and catches bad ones), 10 that run the app
+headless through its steps (including that a new description replaces the old answers, and that its golden-set table
+has one row for each of the 20 checked posts, shown in English), and 1 that checks My Home's golden-set numbers match
+the discovery dashboard's.
 
 ## Limits of this evidence
 
@@ -447,6 +458,7 @@ to test what they suggested.
 | Collection and filter counts | data/records.csv (status column), data/run\_log.json |
 | Labels and gate results | data/coded.csv (gate\_status, gate\_fails) |
 | Golden set | data/golden\_set.csv, data/golden\_labels.csv, data/golden\_rerun.csv (engine prompt); shown in My Home (my\_home/eval/golden\_set.csv) and on the dashboard |
+| The engine prompt on all 892 posts, and why the counts don't use it | data/engine\_prompt\_full\_run.csv, scripts/check\_full\_run.py |
 | Corrections and free-text mapping | data/corrections.csv, data/seed/freetext\_mapping.json |
 | Every dashboard number | engine/analysis.py |
 | My Home care list and its checks | my\_home/core/care.py, my\_home/eval/run\_care\_checks.py, my\_home/eval/report\_care.json |

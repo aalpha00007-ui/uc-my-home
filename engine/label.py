@@ -116,6 +116,19 @@ def _load_cache(path: str = CACHE):
     return done
 
 
+NOT_APPLICABLE = {"themes": "Other", "outside_app": "None stated"}
+
+
+def fill_not_relevant(label: dict) -> dict:
+    """The codebook gives a post marked not relevant 'Other' as its theme and 'None stated' for what was done outside
+    the app. The model sometimes leaves those two lists empty instead; code fills them in before the checks."""
+    if label and label.get("relevant") == "No":
+        for field, value in NOT_APPLICABLE.items():
+            if not label.get(field):
+                label[field] = [value]
+    return label
+
+
 def label_records(cands: pd.DataFrame, run_id: str, batch_size: int = 8, rpm: int = 10,
                   limit: int | None = None, log=print, cache: str | None = CACHE,
                   retry_at_end: bool = False) -> pd.DataFrame:
@@ -150,7 +163,7 @@ def label_records(cands: pd.DataFrame, run_id: str, batch_size: int = 8, rpm: in
         retry = {}
         for rid in batch["record_id"]:
             lab = by_id.get(rid)
-            fails = ["missing from model output"] if lab is None else check(lab, text_by_id[rid])
+            fails = ["missing from model output"] if lab is None else check(fill_not_relevant(lab), text_by_id[rid])
             if not fails:
                 _save({**_flatten(lab), "record_id": rid, "gate_status": "passed_first",
                        "gate_fails": "", "model": llm.model, "run_id": run_id})
@@ -173,7 +186,7 @@ def label_records(cands: pd.DataFrame, run_id: str, batch_size: int = 8, rpm: in
                 retry = {}
         for rid, fails in retry.items():
             lab = again.get(rid)
-            new_fails = ["missing from model output"] if lab is None else check(lab, text_by_id[rid])
+            new_fails = ["missing from model output"] if lab is None else check(fill_not_relevant(lab), text_by_id[rid])
             if not new_fails:
                 _save({**_flatten(lab), "record_id": rid, "gate_status": "passed_retry",
                        "gate_fails": "; ".join(fails), "model": llm.model, "run_id": run_id})
@@ -199,7 +212,7 @@ def label_records(cands: pd.DataFrame, run_id: str, batch_size: int = 8, rpm: in
             again = {str(i.get("record_id")): i for i in items}
             for rid in chunk:
                 lab = again.get(rid)
-                new_fails = ["missing from model output"] if lab is None else check(lab, text_by_id[rid])
+                new_fails = ["missing from model output"] if lab is None else check(fill_not_relevant(lab), text_by_id[rid])
                 if not new_fails:
                     _save({**_flatten(lab), "record_id": rid, "gate_status": "passed_retry",
                            "gate_fails": "; ".join(first[rid]), "model": llm.model, "run_id": run_id})
