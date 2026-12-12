@@ -253,20 +253,32 @@ def relabel_page():
             return "+".join(str(values.index(v)) for v in str(value).split(" | ") if v in values)
         return str(values.index(value)) if value in values else "?"
 
+    import hashlib
+    reasons = {"G1 themes: empty": "T", "G1 outside_app: empty": "O",
+               "G2 evidence_quote is not word-for-word in the post": "Q", "missing from model output": "M"}
+
+    def fails(text):                         # failure reasons as letters; anything else in full after "|"
+        out = []
+        for part in [f for f in str(text or "").split("; ") if f]:
+            out.append(reasons.get(part, "|" + part))
+        return "".join(out)
+
     lines = []
-    for rid in posts["record_id"]:
+    for i, rid in enumerate(posts["record_id"]):
         r = done[rid]
         q = str(r.get("evidence_quote", "") or "")
         at = text_of[rid].find(q) if q else -1
-        quote = f"{at}-{at + len(q)}" if q and at >= 0 else ("~" + q if q else "")
-        lines.append(json.dumps([rid, ["passed_first", "passed_retry", "rejected", "pending"].index(r["gate_status"]), 0,
-                                 ",".join(code(f, r.get(f, "")) for f in fields), quote, str(r.get("city", "") or ""),
-                                 str(r.get("gate_fails", "") or ""), str(r.get("first_fails", "") or "")],
-                                ensure_ascii=False))
+        quote = f"{at}-{at + len(q)}" if q and at >= 0 else ("~" + q.replace("\t", " ") if q else "")
+        status = "FRXP"[["passed_first", "passed_retry", "rejected", "pending"].index(r["gate_status"])]
+        lines.append("\t".join([str(i), status, ",".join(code(f, r.get(f, "")) for f in fields), quote,
+                                str(r.get("city", "") or "").replace("\t", " "), fails(r.get("gate_fails")),
+                                fails(r.get("first_fails"))]))
     part, size = int(st.query_params.get("part", 1)), 300
-    st.caption(f"Part {part} of {-(-len(lines) // size)} · fields: {','.join(fields)} · models: {[model]} · "
-               f"run: {done[posts['record_id'].iloc[0]]['run_id']}")
-    st.code("\n".join(lines[(part - 1) * size: part * size]), language="text")
+    chunk = "\n".join(lines[(part - 1) * size: part * size])
+    st.caption(f"Part {part} of {-(-len(lines) // size)} · rows {(part - 1) * size}-{min(part * size, len(lines)) - 1} · "
+               f"sha256 {hashlib.sha256(chunk.encode()).hexdigest()[:16]} · fields: {','.join(fields)} · "
+               f"model: {model} · ids: {hashlib.sha256('|'.join(posts['record_id']).encode()).hexdigest()[:16]}")
+    st.code(chunk, language="text")
     st.stop()
 
 
