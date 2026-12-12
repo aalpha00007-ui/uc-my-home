@@ -270,9 +270,10 @@ def relabel_page():
         at = text_of[rid].find(q) if q else -1
         quote = f"{at}-{at + len(q)}" if q and at >= 0 else ("~" + q.replace("\t", " ") if q else "")
         status = "FRXP"[["passed_first", "passed_retry", "rejected", "pending"].index(r["gate_status"])]
-        lines.append("\t".join([str(i), status, ",".join(code(f, r.get(f, "")) for f in fields), quote,
-                                str(r.get("city", "") or "").replace("\t", " "), fails(r.get("gate_fails")),
-                                fails(r.get("first_fails"))]))
+        city = str(r.get("city", "") or "").replace("¦", " ")
+        lines.append("¦".join([status, ",".join(code(f, r.get(f, "")) for f in fields), quote.replace("¦", " "),
+                               "_" if city == "Not stated" else city, fails(r.get("gate_fails")),
+                               fails(r.get("first_fails"))]).rstrip("¦"))
     part, size = int(st.query_params.get("part", 1)), 300
     chunk = "\n".join(lines[(part - 1) * size: part * size])
     st.caption(f"Part {part} of {-(-len(lines) // size)} · rows {(part - 1) * size}-{min(part * size, len(lines)) - 1} · "
