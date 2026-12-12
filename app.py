@@ -123,7 +123,7 @@ top[4].metric("Shown with these filters", f"{len(df):,}")
 
 t_act, t_rq, t_cmp, t_seg, t_ask, t_browse, t_quality, t_method = st.tabs(
     ["Where to act", "Research questions", "Came back vs lost", "Segments", "Ask the data", "Browse posts",
-     "Quality checks", "Method"])
+     "Quality checks", "How it works"])
 
 # ================================================================== where to act
 with t_act:
@@ -356,6 +356,33 @@ with t_browse:
 
 # ================================================================== quality checks
 with t_quality:
+    st.subheader("Checks on every AI label")
+    status = df_all["gate_status"].value_counts()
+    q = st.columns(4)
+    q[0].metric("Passed on the first try", int(status.get("passed_first", 0)))
+    q[1].metric("Passed after a retry", int(status.get("passed_retry", 0)))
+    q[2].metric("Rejected and left out", int(status.get("rejected", 0)))
+    labeller = run_log.get("models", {}).get("labelling", "")
+    q[3].metric("Labelling model", labeller.split(" ")[0] if labeller else "–", help=labeller or None)
+    st.caption("A label is kept only if it uses an allowed value, its quote appears word for word in the post, and "
+               "its labels don't contradict each other. A failed label gets one retry and is then dropped.")
+    if run_log.get("corrections"):
+        with st.expander(f"My corrections to AI labels ({len(run_log['corrections'])})"):
+            st.dataframe(pd.DataFrame(run_log["corrections"]), hide_index=True, width="stretch")
+    dropped = df_all[df_all["gate_status"] == "rejected"]
+    if len(dropped):
+        with st.expander(f"Dropped labels and the reason ({len(dropped)})"):
+            st.dataframe(dropped[["record_id", "source", "gate_fails"]].assign(source=lambda d: d["source"].map(source_name)),
+                         hide_index=True, width="stretch")
+    if os.path.exists("data/seed/freetext_mapping.json"):
+        with st.expander("How the n8n run's free-text answers were mapped to the codebook"):
+            mapping = json.load(open("data/seed/freetext_mapping.json", encoding="utf-8"))
+            which = st.selectbox("Field", list(mapping))
+            st.dataframe(pd.DataFrame(list(mapping[which].items()), columns=["n8n answer", "codebook value"]),
+                         hide_index=True, width="stretch")
+    with st.expander("Run log"):
+        st.json(run_log)
+
     st.subheader("Golden set results")
     # The engine's labelling prompt on the 20 golden posts (data/golden_rerun.csv), scored by the same code as
     # My Home's golden set (engine/analysis.py). The counts on this dashboard come from the n8n workflow's labels,
@@ -365,13 +392,15 @@ with t_quality:
     if not cases.empty:
         agree, _ = A.golden_score(golden, golden_rerun)
         result = A.golden_summary(cases)
-        g = st.columns(3)
+        g = st.columns(4)
         g[0].metric("Cases passed", f"{result['cases_passed']} of {result['posts']}",
                     help="Relevant or not, and who is speaking, both match my label")
         g[1].metric("Right behaviour", f"{result['right_behaviour']} of {result['posts']}",
                     help="The AI added nothing the post doesn't say")
         g[2].metric("All checks passed", f"{result['all_checks']} of {result['posts']}",
-                    help=f"Every answer matches my label · {result['agree']} of {result['answers']} answers agree")
+                    help="Every answer matches my label")
+        g[3].metric("Answers that agree", f"{result['agree'] / result['answers']:.0%}",
+                    help=f"{result['agree']} of {result['answers']} (post, question) answers match my label")
         base = A.golden_summary(A.golden_cases(golden, df_all))
         st.caption(f"Answers by: AI ({golden_rerun['model'].iloc[0]}) with the engine's labelling prompt "
                    "(engine/label.py) · labels: 20 posts picked at random (seed 42), drafted by Claude from the "
@@ -404,33 +433,6 @@ with t_quality:
         n = len(gset) if gset is not None else 0
         st.caption(f"{n} posts were picked at random across sources and are waiting for labels "
                    "(data/golden_labels.csv). Results appear here once they're in.")
-
-    st.subheader("Checks on every AI label")
-    status = df_all["gate_status"].value_counts()
-    q = st.columns(4)
-    q[0].metric("Passed on the first try", int(status.get("passed_first", 0)))
-    q[1].metric("Passed after a retry", int(status.get("passed_retry", 0)))
-    q[2].metric("Rejected and left out", int(status.get("rejected", 0)))
-    labeller = run_log.get("models", {}).get("labelling", "")
-    q[3].metric("Labelling model", labeller.split(" ")[0] if labeller else "–", help=labeller or None)
-    st.caption("A label is kept only if it uses an allowed value, its quote appears word for word in the post, and "
-               "its labels don't contradict each other. A failed label gets one retry and is then dropped.")
-    if run_log.get("corrections"):
-        with st.expander(f"My corrections to AI labels ({len(run_log['corrections'])})"):
-            st.dataframe(pd.DataFrame(run_log["corrections"]), hide_index=True, width="stretch")
-    dropped = df_all[df_all["gate_status"] == "rejected"]
-    if len(dropped):
-        with st.expander(f"Dropped labels and the reason ({len(dropped)})"):
-            st.dataframe(dropped[["record_id", "source", "gate_fails"]].assign(source=lambda d: d["source"].map(source_name)),
-                         hide_index=True, width="stretch")
-    if os.path.exists("data/seed/freetext_mapping.json"):
-        with st.expander("How the n8n run's free-text answers were mapped to the codebook"):
-            mapping = json.load(open("data/seed/freetext_mapping.json", encoding="utf-8"))
-            which = st.selectbox("Field", list(mapping))
-            st.dataframe(pd.DataFrame(list(mapping[which].items()), columns=["n8n answer", "codebook value"]),
-                         hide_index=True, width="stretch")
-    with st.expander("Run log"):
-        st.json(run_log)
 
 # ================================================================== method
 with t_method:

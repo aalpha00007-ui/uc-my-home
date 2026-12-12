@@ -6,7 +6,7 @@ customer-side feature would help? This repo holds both halves of the answer.
 | Part | What it is | Live |
 |---|---|---|
 | **My Home** · `my_home/` | The prototype. Right after a job, the customer sees when that job is next due, the three things their home needs in the next 90 days and why, and adds reminders to their own calendar. They tap what's in the home or describe it in their own words, read by a small AI model trained inside the app (no API key). See `my_home/README.md`. | https://uc-my-home.streamlit.app |
-| **Discovery engine** · `run.py`, `engine/`, `app.py` | The research behind it: public customer posts collected, filtered in code, labelled by Gemini and checked by code gates, with a dashboard (Where to act, Research questions, Came back vs lost, Segments, Ask the data, Browse posts, Quality checks, Method). | https://uc-discovery.streamlit.app |
+| **Discovery engine** · `run.py`, `engine/`, `app.py` | The research behind it: public customer posts collected, filtered in code, labelled by Gemini and checked by code gates, with a dashboard (Where to act, Research questions, Came back vs lost, Segments, Ask the data, Browse posts, Quality checks, How it works). | https://uc-discovery.streamlit.app |
 
 - **`AI_EVIDENCE_LOG.md`** records every place AI is used and how each output is checked.
 - **`n8n/`** is the n8n workflow behind the collection run, with keys and personal details taken out so anyone can import it and open every node (see `n8n/README.md`).
@@ -59,7 +59,7 @@ python scripts/check_full_run.py   # compares that full run with the labels behi
 
 The 20 posts in `data/golden_set.csv` were picked at random across sources (seed 42) before any labelling. Their
 labels in `data/golden_labels.csv` were drafted by Claude from the codebook and checked and agreed by me post by post
-in a Google Sheet. The Quality checks tab opens with **Golden set results** for the engine's prompt
+in a Google Sheet. The Quality checks tab shows the checks on every AI label, then **Golden set results** for the engine's prompt
 (`data/golden_rerun.csv`, the same result My Home shows): cases passed, right behaviour and all checks passed,
 agreement and Cohen's kappa per field, and every case (G01 to G20, in English) with my label, the AI's label and pass
 or fail. Its caption gives the same score for the n8n labels behind the dashboard's counts. Both apps score it with
