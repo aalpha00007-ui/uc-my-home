@@ -10,16 +10,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-import importlib
-
 from engine import analysis as A
 from engine import ask as K
-from engine import label as _label
-
-# Streamlit Cloud keeps the engine modules it loaded when the app started; reload any that are older than this code.
-for _module, _needs in ((A, "golden_posts"), (_label, "RETRY_AT_END")):
-    if not hasattr(_module, _needs):
-        importlib.reload(_module)
 from engine.config import (CODEBOOK, CONTROLLABILITY, IN_BOUNDS, PROJECT, RESEARCH_QUESTIONS,
                            SOURCE_LABELS, THEME_BRANCH)
 
@@ -42,48 +34,6 @@ st.markdown(
     ".uc-post{border-left:4px solid #3b7dd8;margin:8px 0;padding:4px 12px}"
     ".uc-post small{opacity:.75}"
     "</style>", unsafe_allow_html=True)
-
-
-
-def golden_rerun_page():
-    """Hidden page (?rerun=golden): label the 20 golden posts again with the current instructions in
-    engine/label.py, using this app's Gemini key, and show the result so it can be saved as data/golden_rerun.csv.
-    The last result is kept on the server (/tmp), so a dropped connection doesn't lose it; nothing goes to the repo."""
-    from engine import golden as G
-    keep = "/tmp/golden_rerun.csv"
-    st.title("Re-run the AI on the golden set")
-    st.caption("Labels the 20 golden posts again with the current instructions (engine/label.py) and compares them "
-               "with my checked labels. Nothing is saved to the repo by this page.")
-    records, _, _, _, gl = A.load()
-    if st.button("Run now (a few Gemini calls, can take several minutes)", type="primary"):
-        with st.status("Labelling the 20 golden posts…") as box:
-            out = G.rerun(records, gl, log=box.write)
-        if out.empty:
-            st.error("Gemini returned nothing. Try again in a minute.")
-            st.stop()
-        out.to_csv(keep, index=False)
-    if not os.path.exists(keep):
-        st.stop()
-    out = pd.read_csv(keep, dtype=str, keep_default_na=False)
-    st.caption(f"Last run: {out['run_id'].iloc[0]} · {len(out)} of {len(gl)} posts labelled")
-    cases = A.golden_cases(gl, A.prepare(out, records))
-    wrong = cases[~cases["pass"]]
-    s, n = A.golden_summary(cases), cases["record_id"].nunique()
-    c = st.columns(4)
-    c[0].metric("Cases passed", f"{s['cases_passed']} of {n}")
-    c[1].metric("Right behaviour", f"{s['right_behaviour']} of {n}")
-    c[2].metric("All checks passed", f"{s['all_checks']} of {n}")
-    c[3].metric("Answers that agree", f"{s['agree']} of {s['answers']}")
-    st.caption(f"Model: {', '.join(sorted(set(out['model'])))} · gate results: "
-               f"{out['gate_status'].value_counts().to_dict()}")
-    st.dataframe(wrong[["id", "record_id", "field", "expected", "got"]], hide_index=True, width="stretch")
-    st.download_button("Download golden_rerun.csv", out.to_csv(index=False), "golden_rerun.csv")
-    st.code(out.to_csv(index=False), language="text")
-    st.stop()
-
-
-if st.query_params.get("rerun") == "golden":
-    golden_rerun_page()
 
 st.title(PROJECT["title"])
 st.caption(f"{PROJECT['team']} · {PROJECT['goal']}")

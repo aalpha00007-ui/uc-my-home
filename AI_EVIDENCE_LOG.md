@@ -270,10 +270,10 @@ posts that state each point, from the 577 relevant posts; bases differ by questi
 - **What customers expect after a job (72 posts):** a warranty, redo or quick fix (23), the job done fully (17), the
   same professional next time (10), support that responds (10). Only 4 expected a follow-up or a reminder for next time.
 - **How they decide a job is needed (67 posts):** something broke or was urgent (28), routine upkeep came due (16), a
-  life event such as moving or guests (9), the season or a festival (8). Of 86 posts that say how they plan, 49 are
-  reactive and 36 planned.
+  life event such as moving or guests (9), the season or a festival (8), no time to do it themselves (6). Of 86 posts
+  that say how they plan, 49 are reactive and 36 planned.
 - **Who they turn to next (64 posts):** Urban Company again (24), a local technician (15), another app or company (14),
-  family, DIY, house help or the landlord (7).
+  family, DIY, house help or the landlord (7), a brand service centre or the same professional directly (4).
 - **Why they book again or don't:** a poor job, redo or refund (172 posts), a cancellation or no-show (89), the job
   didn't feel right for Urban Company (60), no slot or professional (38), the same service coming due again (30).
 - **Help sought away from the app (22 posts):** call a local technician (8), compare other apps or brands (5), do it
@@ -282,7 +282,8 @@ posts that state each point, from the 577 relevant posts; bases differ by questi
   the same service came due in 36% against 0%; a different need came up in 18% against 0%. A poor job appears in 11%
   against 61%. This rests on the weakest label, so it is a lead.
 - **Category, city and household:** AC and appliances are 24% of lost posts and 9% of posts from customers who came
-  back. Only 48 posts name a city and 10 a household, too few to compare.
+  back. Only 48 posts name a city, 10 a household and 1 how the customer first found Urban Company, too few to
+  compare.
 - **Unmet needs:** scored in the table above.
 
 ## "Ask the data": live tests
@@ -447,7 +448,9 @@ to test what they suggested.
   beside it.
 - **Survey:** 8 Urban Company customers, all repeat customers, none a first-timer.
 - **My Home tests:** I wrote the reader's training phrases, its test sets and the care-list checks, so the scores are
-  first checks. No user tests with customers have run yet; descriptions they type will be added to the held-out sets.
+  first checks. Three people tried My Home and filled in a short feedback form: one tapped Remind me and found only some
+  reasons clear, one rated getting to the list 2 of 5 for ease, and one felt one or two items weren't needed. No timed
+  tests with first-time customers have run yet; descriptions customers type will be added to the held-out sets.
 - **Prototype:** course work, not linked to Urban Company. Section names were read from the public website and may
   change.
 
