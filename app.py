@@ -122,7 +122,7 @@ top[3].metric("Core repeat evidence", f"{(df_all['passed'] & df_all['core']).sum
 top[4].metric("Shown with these filters", f"{len(df):,}")
 
 t_act, t_rq, t_cmp, t_seg, t_ask, t_browse, t_quality, t_method = st.tabs(
-    ["Where to act", "Research questions", "Came back vs lost", "Segments", "Ask the data", "Browse posts",
+    ["Where to act", "Research questions", "Came back vs lost", "Segments", "Ask the engine", "Browse posts",
      "Quality checks", "How it works"])
 
 # ================================================================== where to act
@@ -269,22 +269,22 @@ with t_seg:
             "Top reason": groups["top_reason"], "Top unmet need": groups["top_need"],
             "Under 10 posts": groups["posts"].lt(10)}), hide_index=True, width="stretch")
 
-# ================================================================== ask the data
+# ================================================================== ask the engine
 with t_ask:
-    st.subheader("Ask the data a question")
-    st.caption("The answer only uses posts that match your question and your filters. Before it's shown it has to "
-               "pass four checks: the question is about customer behaviour, there are enough posts, each point quotes "
-               "a post word for word, and every number is counted by code. If a check fails, you see the posts "
-               "instead of a guess.")
-    starters = ["Why do customers go to a local technician instead of rebooking?",
-                "What do customers expect after the service is complete?",
+    st.subheader("Ask a research question")
+    st.caption("Answers are generated only from matching posts, and pass four visible gates: scope (questions about "
+               "customer behaviour only, no advice), enough evidence, every claim cited with an exact quote, and "
+               "numbers computed in code. If a gate fails you get the evidence, not an AI guess.")
+    examples = ["What do customers expect once a booking is complete?",
+                "How do customers decide a home service is needed, and when?",
+                "Who do customers turn to when they need the same service again?",
                 "Why do happy customers still not book again?",
+                "Why do customers go to a local technician instead of rebooking?",
                 "Why do customers keep the professional's number and book directly?",
-                "What makes customers stop after one AC service?",
                 "What happens when a professional cancels at the last minute?"]
-    starter = st.selectbox("Pick an example (optional)", ["—"] + starters)
-    question = st.text_input("Your question", value="" if starter == "—" else starter, max_chars=300)
-    if st.button("Get answer", type="primary") and question.strip():
+    example = st.selectbox("Try an example or write your own", examples, index=None)
+    question = st.text_input("Question", value=example or "", max_chars=300)
+    if st.button("Ask", type="primary") and question.strip():
         @st.cache_resource
         def index_for(ids):
             return K.Retriever(df.set_index("record_id").loc[list(ids)].reset_index())
@@ -295,29 +295,37 @@ with t_ask:
             llm = Gemini(rpm=30, timeout=20, prefer_lite=True, budget=45)
         except Exception:
             llm = None
-        with st.spinner("Finding matching posts and checking the answer (up to 45 seconds)..."):
+        with st.spinner("Retrieving evidence and checking the answer..."):
             result = K.answer(question, df, index, llm)
-        st.markdown("".join(f"<span class='uc-check {'ok' if ok else 'no'}'>{'✓' if ok else '✗'} {name}: {note}</span>"
-                            for name, ok, note in result["gates"]), unsafe_allow_html=True)
+        st.markdown(" ".join(f"<span class='uc-check {'ok' if ok else 'no'}'>{name}: {'pass' if ok else 'fail'} — "
+                             f"{note}</span>" for name, ok, note in result["gates"]), unsafe_allow_html=True)
         counts = result["stats"]
         if counts and counts.get("matching_posts"):
-            box = st.warning if counts["matching_posts"] < 10 else st.info
-            box(f"{counts['matching_posts']} matching posts · {counts['returned']} came back · {counts['lost']} lost "
-                f"the repeat · {counts['nothing_wrong']} where nothing went wrong.")
+            n = counts["matching_posts"]
+            strength = (f"Backed by {n} matching posts: {counts['returned']} came back, {counts['lost']} lost the "
+                        f"repeat, {counts['nothing_wrong']} where nothing went wrong.")
+            if n < 15:
+                st.warning(strength + " Fewer than 15 posts, so read it as a pattern, not its size.", icon="📊")
+            else:
+                st.info(strength, icon="📊")
         if result["claims"]:
             by_id = df.set_index("record_id")
-            st.markdown("**What the posts say**")
             for c in result["claims"]:
                 where = source_name(by_id.loc[c["record_id"], "source"]) if c["record_id"] in by_id.index else ""
-                st.markdown(f"- {c['claim']}<div class='uc-post'>“{c['quote']}”<br><small>{where} · {c['record_id']}"
-                            f"</small></div>", unsafe_allow_html=True)
-        else:
-            st.warning("No answer passed every check, so here are the matching posts instead.")
+                st.markdown(f"- {c['claim']}")
+                st.caption(f"   ↳ {c['record_id']} · {where}: “{c['quote']}”")
+        elif len(result["evidence"]):
+            st.warning("No answer passed every gate, so here is the evidence instead.")
+        removed = result.get("removed", [])
+        if removed:
+            with st.expander(f"Claims removed by the citation check ({len(removed)})"):
+                for r in removed:
+                    st.caption(f"✗ {r['claim']} — {r['why']}")
         if counts:
-            with st.expander("Counts behind the answer (from code)"):
+            with st.expander("Code-computed counts for the matched posts"):
                 st.json(counts)
         if len(result["evidence"]):
-            with st.expander(f"Matching posts ({len(result['evidence'])})", expanded=not result["claims"]):
+            with st.expander(f"Matched evidence ({len(result['evidence'])} posts)", expanded=not result["claims"]):
                 for row in result["evidence"].head(12).itertuples():
                     link = f" · [open]({row.link})" if getattr(row, "link", "") else ""
                     st.markdown(f"**{row.record_id}** · {source_name(row.source)} · {row.group}{link}  \n"

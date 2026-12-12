@@ -71,7 +71,7 @@ Any count can be opened down to its posts: the dashboard's Browse posts tab list
 |---|---|---|---|
 | Label posts | Gemini, in the n8n workflow (the labels behind every count); the engine's own prompt (engine/label.py) is scored on the same golden set | Codes each post on 16 fields and copies a word-for-word quote | Use a value outside the codebook, paraphrase a quote, guess a city, age or household |
 | Map free-text answers from the n8n run | Claude, in session (seed data only) | Mapped 439 free-text answers in 5 fields onto the codebook | Change a label without a logged mapping (the mapping is in the repo and on the dashboard) |
-| Ask the data (dashboard) | Gemini, Lite model first | Answers a question from retrieved posts | Write numbers, make a claim without a quote found in a post, answer off-topic questions |
+| Ask the engine (dashboard) | Gemini, Lite model first | Answers a question from retrieved posts | Write numbers, make a claim without a quote found in a post, answer off-topic questions |
 | Read the customer's own words (My Home) | Small text model trained inside the app (scikit-learn), no API key | Says what each short run of words is about: an appliance, the deep clean, pest control, pests, pets, kids, renting or owning, hard water, frying | Write a date (rules read dates), pass an answer the code checks reject, or fill in anything the customer can't see and change |
 | Code, write-ups and drafts | Claude, as a coding assistant | Wrote code and text with me, drafted the golden-set labels I then checked, proposed 2 InstaHelp corrections | Produce a figure: every figure comes from code |
 
@@ -261,9 +261,9 @@ posts that state each point, from the 577 relevant posts; bases differ by questi
   compare.
 - **Unmet needs:** scored in the table above.
 
-## Testing the "Ask the data" answers
+## Testing the "Ask the engine" answers
 
-Answers in the dashboard's question box follow the labelling rule: Gemini can only make a claim it ties to a quote from
+Answers in the dashboard's Ask the engine tab follow the labelling rule: Gemini can only make a claim it ties to a quote from
 a matching post, and four code checks run before anything appears. If one fails, the page lists the matching posts and
 gives no answer.
 
@@ -451,7 +451,7 @@ to test what they suggested.
 - **Recent store reviews only:** store reviews cover about six weeks, so seasonal needs such as summer AC servicing are
   under-represented.
 - **Not verified:** each post is one customer's account; none was checked with Urban Company.
-- **Quote checks are not fact checks:** the Ask tab confirms a quote exists in a post, not that it backs the claim
+- **Quote checks are not fact checks:** the Ask the engine tab confirms a quote exists in a post, not that it backs the claim
   beside it.
 - **Survey:** 8 Urban Company customers, all repeat customers, none a first-timer.
 - **My Home tests:** I wrote the reader's training phrases, its test sets and the care-list checks, so the scores are

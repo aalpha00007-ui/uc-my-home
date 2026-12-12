@@ -6,7 +6,7 @@ customer-side feature would help? This repo holds both halves of the answer.
 | Part | What it is | Live |
 |---|---|---|
 | **My Home** · `my_home/` | The prototype. Right after a job, the customer sees when that job is next due, the three things their home needs in the next 90 days and why, and adds reminders to their own calendar. They tap what's in the home or describe it in their own words, read by a small AI model trained inside the app (no API key). See `my_home/README.md`. | https://uc-my-home.streamlit.app |
-| **Discovery engine** · `run.py`, `engine/`, `app.py` | The research behind it: public customer posts collected, filtered in code, labelled by Gemini and checked by code gates, with a dashboard (Where to act, Research questions, Came back vs lost, Segments, Ask the data, Browse posts, Quality checks, How it works). | https://uc-discovery.streamlit.app |
+| **Discovery engine** · `run.py`, `engine/`, `app.py` | The research behind it: public customer posts collected, filtered in code, labelled by Gemini and checked by code gates, with a dashboard (Where to act, Research questions, Came back vs lost, Segments, Ask the engine, Browse posts, Quality checks, How it works). | https://uc-discovery.streamlit.app |
 
 - **`AI_EVIDENCE_LOG.md`** records every place AI is used and how each output is checked.
 - **`n8n/`** is the n8n workflow behind the collection run, with keys and personal details taken out so anyone can import it and open every node (see `n8n/README.md`).
@@ -32,7 +32,7 @@ Copy `.env.example` to `.env` and fill it in:
 
 | Key | Used for | Where to get it |
 |---|---|---|
-| `GEMINI_API_KEY` | AI labelling + Ask the data | aistudio.google.com → Get API key |
+| `GEMINI_API_KEY` | AI labelling + Ask the engine | aistudio.google.com → Get API key |
 | `SERPAPI_KEY` | Google Search + finding Reddit threads | serpapi.com → Dashboard |
 | `YOUTUBE_API_KEY` | YouTube comments | console.cloud.google.com → YouTube Data API v3 |
 
@@ -74,7 +74,7 @@ the same code in `engine/analysis.py`. On all 892 posts the engine's prompt fill
    ```toml
    GEMINI_API_KEY = "your-key"
    ```
-   This turns on "Ask the data". Without it, the tab shows the matching posts and no AI answer.
+   This turns on "Ask the engine". Without it, the tab shows the matching posts and no AI answer.
 4. Deploy. After each new `run.py` run, commit `data/` and push, and the app updates by itself.
 
 ## How the pieces fit

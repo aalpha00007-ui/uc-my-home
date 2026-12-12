@@ -124,18 +124,20 @@ def answer(q: str, df: pd.DataFrame, retriever: Retriever, llm=None):
         return {"gates": gates, "claims": [], "evidence": ev, "stats": stats}
 
     text_by_id = dict(zip(ev["record_id"], ev["text"]))
-    kept, dropped_quote, dropped_num = [], 0, 0
+    kept, removed, dropped_quote, dropped_num = [], [], 0, 0
     for c in raw:
         rid = str(c.get("record_id", ""))
         if rid not in text_by_id or not quote_in_text(c.get("quote", ""), text_by_id[rid]):
             dropped_quote += 1
+            removed.append({"claim": str(c.get("claim", "")), "why": "its quote is not in the post word for word"})
             continue
         if re.search(r"\d", c.get("claim", "")):
             dropped_num += 1
+            removed.append({"claim": str(c.get("claim", "")), "why": "it wrote a number; numbers come from code"})
             continue
         kept.append({"claim": c["claim"], "record_id": rid, "quote": c["quote"]})
     gates.append(("Cited claims", bool(kept),
                   f"{len(kept)} claims kept, {dropped_quote} dropped (quote not found word-for-word)"))
     gates.append(("Numbers in code", True,
                   f"{dropped_num} claims dropped for writing numbers; counts below come from labels"))
-    return {"gates": gates, "claims": kept, "evidence": ev, "stats": stats}
+    return {"gates": gates, "claims": kept, "evidence": ev, "stats": stats, "removed": removed}
