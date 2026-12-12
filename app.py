@@ -237,6 +237,10 @@ def relabel_page():
                        " · by source: " + str(rej["record_id"].str.split("_").str[0].value_counts().to_dict()))
     st.code("\n".join(job["log"][-15:]) or "no log yet", language="text")
     st.button("Refresh")
+    if st.query_params.get("all"):          # every post's latest label, including ones still waiting for a retry
+        done = {}
+        for path in caches:
+            done.update({rid: row for rid, row in _load_cache(path).items() if row.get("model") == model})
     if len(done) < len(posts):
         st.stop()
     # compact export: one JSON line per post, in records order
@@ -255,7 +259,7 @@ def relabel_page():
         q = str(r.get("evidence_quote", "") or "")
         at = text_of[rid].find(q) if q else -1
         quote = f"{at}-{at + len(q)}" if q and at >= 0 else ("~" + q if q else "")
-        lines.append(json.dumps([rid, ["passed_first", "passed_retry", "rejected"].index(r["gate_status"]), 0,
+        lines.append(json.dumps([rid, ["passed_first", "passed_retry", "rejected", "pending"].index(r["gate_status"]), 0,
                                  ",".join(code(f, r.get(f, "")) for f in fields), quote, str(r.get("city", "") or ""),
                                  str(r.get("gate_fails", "") or ""), str(r.get("first_fails", "") or "")],
                                 ensure_ascii=False))
