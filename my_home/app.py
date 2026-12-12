@@ -1,6 +1,6 @@
 """My Home: what a customer sees right after an Urban Company job (course prototype).
 
-Three steps: pick the job just done (a scenario from our research, or your own home), say what's in the home (taps, or the customer's own words read by a small model
+Three steps: pick the job just done (an example home from the survey, or your own), say what's in the home (taps, or the customer's own words read by a small model
 trained in the app), and see what the home needs in the next 90 days, with the reason and a public source for each.
 It never books, never contacts anyone and never shows prices.
 Start it with:  streamlit run my_home/app.py
@@ -49,8 +49,8 @@ ANSWER_KEYS = ["kit", "hard", "sofa_who", "fried_p", "rhythm", "rhythm_months", 
                "owned_p", "salon_rhythm"] + [f"w_{k}" for k in DATED + ["pest", "salon"]]
 VIEW_KEYS = ["dismissed", "remind_open", "reading", "read_text", "read_set", "order", "order_sig", "shown"]
 
-SCENARIO = "A scenario from our research"
-OWN = "Your own home"
+SCENARIO = "An example home from the survey"
+OWN = "My own home"
 # One composite customer, built from what the research found (not one real person): cleaning is the most common job
 # in the posts the discovery engine labelled, Delhi NCR the most-mentioned area (10 posts) and the most common in the
 # screener survey (4 of 8 customers), where 5 of 8 Urban Company customers didn't know when their next AC service, deep clean or
@@ -76,7 +76,7 @@ NOTHING = {care.NOT_NEEDED, care.LATER, care.HABIT, care.ASK_OTHERS}
 st.set_page_config(page_title="My Home · Urban Company prototype", page_icon="🏠", layout="centered")
 st.markdown(
     "<style>div.block-container{padding-top:2rem}"
-    ".pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600;margin-left:6px}"
+    ".pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.8rem;font-weight:600;margin-left:6px}"
     ".src{font-size:.8rem;opacity:.75}</style>", unsafe_allow_html=True)
 
 
@@ -397,14 +397,14 @@ def card(i: care.Item, booked_key: str | None, pinned: bool = False):
 
 
 # ================================================================== header
-st.info("**Concept prototype** for a product course project. Not affiliated with Urban Company. **Nothing is "
-        "booked:** it never books, contacts anyone or shows prices. Care intervals come from public maker and care "
+st.info("**A prototype made for a product course**, not by or for Urban Company. **It never books** a job, "
+        "contacts anyone or shows prices. Care intervals come from public maker and care "
         "guides, and your answers stay in this browser tab.")
 st.title("My Home")
 st.caption("What a customer sees right after an Urban Company job: when that job is next due, the three things their "
            "home needs in the next 90 days and why, and a reminder in their own calendar, without pushing anything "
            "they don't need.")
-try_tab, about_tab = st.tabs(["Try it", "How it works and quality"])
+try_tab, about_tab = st.tabs(["Try it", "How it works and how it's checked"])
 
 s = st.session_state
 if "start" not in s:                    # first visit: the research scenario, so the whole flow works in one tap
@@ -414,7 +414,7 @@ if "start" not in s:                    # first visit: the research scenario, so
 # ================================================================== try it
 with try_tab:
     st.info("**How to try it**\n\n"
-            "1. **Pick the job just done:** keep the scenario from our research, or pick **Your own home**.\n"
+            "1. **Pick the job just done:** use the example home from the survey, or switch to **My own home**.\n"
             "2. **Say what's in your home:** tap your appliances, or describe your home in your own words "
             "(English or Hinglish).\n"
             "3. **Tap Show what's due next.**\n"
@@ -423,7 +423,7 @@ with try_tab:
 
     # ---------------------------------------------------------- 1. the job just done
     st.header("1. The job just done")
-    st.radio("Start from", [SCENARIO, OWN], key="start", horizontal=True, on_change=change_start)
+    st.radio("Whose home?", [SCENARIO, OWN], key="start", horizontal=True, on_change=change_start)
     if s["start"] == SCENARIO:
         st.markdown(f"**Scenario:** {STORY['title']}")
         st.caption(f"Story: {STORY['story']} Built from our research: cleaning is the most common job in the posts we "
@@ -515,9 +515,9 @@ with try_tab:
                                file_name="my-home.ics", mime="text/calendar")
 
 
-# ================================================================== how it works and quality
+# ================================================================== how it works and how it's checked
 with about_tab:
-    st.subheader("What this prototype does")
+    st.subheader("What My Home does")
     st.markdown(
         "Most Urban Company jobs go fine, yet many customers don't book again within 90 days, because **nothing "
         "links a good job to the next need**. In public posts that say where people went when the next need came "
@@ -535,7 +535,7 @@ with about_tab:
         "cleans and salon visits follow the customer's own rhythm; water-tank cleaning in a rented home points to "
         "the landlord.")
 
-    st.subheader("Where AI earns its place")
+    st.subheader("What the AI does, and what it doesn't")
     st.markdown(
         "Taps ask everyone the same questions, but people describe a home the way they talk: *\"AC serviced last "
         "March, RO filter 6 mahine pehle badla, we have a dog\"*. The AI reads those words, spelling slips and "
@@ -572,9 +572,9 @@ with about_tab:
         for col in ("pass", "right_behaviour", "all_checks"):
             gold[col] = gold[col].astype(str).eq("True")
         g1, g2, g3 = st.columns(3)
-        g1.metric("Cases passed", f"{int(gold['pass'].sum())} of {len(gold)}")
-        g2.metric("Right behaviour", f"{int(gold['right_behaviour'].sum())} of {len(gold)}")
-        g3.metric("All checks passed", f"{int(gold['all_checks'].sum())} of {len(gold)}")
+        g1.metric("Relevance and speaker right", f"{int(gold['pass'].sum())} of {len(gold)}")
+        g2.metric("Nothing made up", f"{int(gold['right_behaviour'].sum())} of {len(gold)}")
+        g3.metric("Every answer right", f"{int(gold['all_checks'].sum())} of {len(gold)}")
         st.caption(f"Answers by: AI ({gold['model'].iloc[0]}) with the discovery engine's labelling prompt · labels: "
                    "drafted by Claude, checked and agreed by me")
         st.dataframe(gold[["id", "post", "expected", "got", "pass", "note"]], hide_index=True, width="stretch",

@@ -127,7 +127,7 @@ t_act, t_rq, t_cmp, t_seg, t_ask, t_browse, t_quality, t_method = st.tabs(
 
 # ================================================================== where to act
 with t_act:
-    st.subheader("Which unmet needs could move the 90-day repeat rate the most?")
+    st.subheader("Which unmet needs, if solved, would lift the 90-day repeat rate most?")
     st.caption("Each need gets a score from four parts multiplied together: how often it comes up, how often it comes "
                "from customers who lost the repeat, how often the booking itself went fine, and how much a "
                "customer-side product change could fix it. Move the sliders to see whether the ranking holds.")
@@ -271,10 +271,11 @@ with t_seg:
 
 # ================================================================== ask the engine
 with t_ask:
-    st.subheader("Ask a research question")
-    st.caption("Answers are generated only from matching posts, and pass four visible gates: scope (questions about "
-               "customer behaviour only, no advice), enough evidence, every claim cited with an exact quote, and "
-               "numbers computed in code. If a gate fails you get the evidence, not an AI guess.")
+    st.subheader("Ask your own research question")
+    st.caption("Every answer is built only from posts that match your question and has to clear four checks you can "
+               "see: it is about customer behaviour, enough posts back it, each point quotes a post word for word, and "
+               "every number is counted by code. When a check fails, you see the matching posts instead of an AI "
+               "answer.")
     examples = ["What do customers expect once a booking is complete?",
                 "How do customers decide a home service is needed, and when?",
                 "Who do customers turn to when they need the same service again?",
@@ -282,7 +283,7 @@ with t_ask:
                 "Why do customers go to a local technician instead of rebooking?",
                 "Why do customers keep the professional's number and book directly?",
                 "What happens when a professional cancels at the last minute?"]
-    example = st.selectbox("Try an example or write your own", examples, index=None)
+    example = st.selectbox("Pick a sample question, or type your own below", examples, index=None)
     question = st.text_input("Question", value=example or "", max_chars=300)
     if st.button("Ask", type="primary") and question.strip():
         @st.cache_resource
@@ -295,7 +296,7 @@ with t_ask:
             llm = Gemini(rpm=30, timeout=20, prefer_lite=True, budget=45)
         except Exception:
             llm = None
-        with st.spinner("Retrieving evidence and checking the answer..."):
+        with st.spinner("Finding matching posts and checking the answer (up to 45 seconds)..."):
             result = K.answer(question, df, index, llm)
         st.markdown(" ".join(f"<span class='uc-check {'ok' if ok else 'no'}'>{name}: {'pass' if ok else 'fail'} — "
                              f"{note}</span>" for name, ok, note in result["gates"]), unsafe_allow_html=True)
@@ -315,17 +316,17 @@ with t_ask:
                 st.markdown(f"- {c['claim']}")
                 st.caption(f"   ↳ {c['record_id']} · {where}: “{c['quote']}”")
         elif len(result["evidence"]):
-            st.warning("No answer passed every gate, so here is the evidence instead.")
+            st.warning("No answer passed every check, so here are the matching posts instead.")
         removed = result.get("removed", [])
         if removed:
-            with st.expander(f"Claims removed by the citation check ({len(removed)})"):
+            with st.expander(f"Points dropped by the quote check ({len(removed)})"):
                 for r in removed:
                     st.caption(f"✗ {r['claim']} — {r['why']}")
         if counts:
-            with st.expander("Code-computed counts for the matched posts"):
+            with st.expander("Counts behind the answer (from code)"):
                 st.json(counts)
         if len(result["evidence"]):
-            with st.expander(f"Matched evidence ({len(result['evidence'])} posts)", expanded=not result["claims"]):
+            with st.expander(f"Posts behind this answer ({len(result['evidence'])})", expanded=not result["claims"]):
                 for row in result["evidence"].head(12).itertuples():
                     link = f" · [open]({row.link})" if getattr(row, "link", "") else ""
                     st.markdown(f"**{row.record_id}** · {source_name(row.source)} · {row.group}{link}  \n"
@@ -401,11 +402,11 @@ with t_quality:
         agree, _ = A.golden_score(golden, golden_rerun)
         result = A.golden_summary(cases)
         g = st.columns(4)
-        g[0].metric("Cases passed", f"{result['cases_passed']} of {result['posts']}",
+        g[0].metric("Relevance and speaker right", f"{result['cases_passed']} of {result['posts']}",
                     help="Relevant or not, and who is speaking, both match my label")
-        g[1].metric("Right behaviour", f"{result['right_behaviour']} of {result['posts']}",
+        g[1].metric("Nothing made up", f"{result['right_behaviour']} of {result['posts']}",
                     help="The AI added nothing the post doesn't say")
-        g[2].metric("All checks passed", f"{result['all_checks']} of {result['posts']}",
+        g[2].metric("Every answer right", f"{result['all_checks']} of {result['posts']}",
                     help="Every answer matches my label")
         g[3].metric("Answers that agree", f"{result['agree'] / result['answers']:.0%}",
                     help=f"{result['agree']} of {result['answers']} (post, question) answers match my label")

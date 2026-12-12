@@ -6,7 +6,7 @@ import pandas as pd
 from streamlit.testing.v1 import AppTest
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
-SCENARIO, OWN = "A scenario from our research", "Your own home"
+SCENARIO, OWN = "An example home from the survey", "My own home"
 
 
 def start():
@@ -27,7 +27,7 @@ def show(at):
 
 def test_opens_on_the_research_scenario_with_the_steps_and_both_tabs():
     at = start()
-    assert [t.label for t in at.tabs] == ["Try it", "How it works and quality"]
+    assert [t.label for t in at.tabs] == ["Try it", "How it works and how it's checked"]
     assert "How to try it" in at.info[1].value
     assert at.radio(key="start").options == [SCENARIO, OWN] and at.radio(key="start").value == SCENARIO
     assert not at.selectbox                                              # one scenario, nothing to pick
@@ -119,7 +119,7 @@ def test_switching_back_to_the_scenario_starts_clean():
 def test_quality_tab_shows_golden_set_and_status():
     at = start()
     vals = {m.label: m.value for m in at.metric}
-    assert (vals["Cases passed"], vals["Right behaviour"], vals["All checks passed"]) == ("17 of 20", "16 of 20", "12 of 20")
+    assert (vals["Relevance and speaker right"], vals["Nothing made up"], vals["Every answer right"]) == ("17 of 20", "16 of 20", "12 of 20")
     assert "gemini-3.6-flash" in texts(at)
     assert "93 of 97" in texts(at) and "AI reader: ready" in texts(at)
 

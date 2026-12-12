@@ -1,7 +1,7 @@
 """Care-list checks: homes where the honest answer is 'nothing to book' or 'not sure'. The care list must not invent a
 need. Run from the my_home folder:
 
-    python eval/run_care_checks.py        # -> eval/report_care.json, shown on the app's "How it works and quality" tab
+    python eval/run_care_checks.py        # -> eval/report_care.json, shown on the app's "How it works and how it's checked" tab
 
 The reference date is fixed (AS_OF), so every run gives the same answer.
 """

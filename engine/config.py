@@ -20,9 +20,9 @@ PROJECT = {
         "claims and refunded bookings do not count."
     ),
     "disclaimer": (
-        "Research tool built on public customer feedback. Quotes are unverified "
-        "customer claims. It ranks where to look; interviews and live data then "
-        "validate."
+        "Built from public posts by customers. Each quote is one customer's own "
+        "account and has not been checked. The engine shows where to look; the "
+        "survey and Urban Company's own data have to confirm it."
     ),
 }
 

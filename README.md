@@ -1,11 +1,11 @@
 # Urban Company Repeat Booking Discovery Engine + My Home
 
-AI-powered discovery engine for the question: **why do Urban Company customers do or don't book another service
-within 90 days of a completed booking, and which unmet needs matter most?** It led to **My Home**, the customer-side
-prototype in `my_home/`.
+The question behind this repo: **why do Urban Company customers do or don't book another service within 90 days of
+a completed booking, and which unmet needs count most?** The discovery engine reads public customer posts to find out,
+and its findings led to **My Home**, the customer-side prototype in `my_home/`.
 
-Research tool only. Quotes are unverified customer claims; the engine ranks where to look and cannot measure the
-repeat rate itself.
+Every quote is one customer's own account, not checked with Urban Company. The engine points to where to look; it
+can't measure the repeat rate itself.
 
 | Part | What it is | Live |
 |---|---|---|
@@ -14,9 +14,9 @@ repeat rate itself.
 
 `AI_EVIDENCE_LOG.md` records every place AI is used and how each output is checked.
 
-## What it does
+## The engine, step by step
 
-| Stage | How | Output |
+| Step | Done by | Result |
 |---|---|---|
 | 1. Collect | n8n workflow (`n8n/`), public sources, no login, India only: Play Store and App Store reviews, YouTube comments, Trustpilot, Reddit through Google searches, Google results, social posts, complaint sites, Quora and Urban Company's investor documents. Authors kept only as one-way hashes. | 5,087 posts → 4,503 unique, in `data/records.csv` |
 | 2. Filter | Code: remove repeats, posts that are too short or older than 365 days, InstaHelp and posts from outside India | 2,754 home-service candidates |
@@ -24,10 +24,11 @@ repeat rate itself.
 | 4. Quality gates | Every label: allowed values only, the quote must be in the post, labels must agree with each other. One retry, then rejected and left out. | 875 kept, 17 rejected |
 | 5. Analysis | Code, not the AI: label shares, came back vs lost, segments, the repeat-booking tree and a score per unmet need | every number on the dashboard (`engine/analysis.py`) |
 | 6. Golden set | 20 posts picked at random across sources; labels drafted by Claude, checked and agreed by me; agreement and Cohen's kappa per field | `data/golden_labels.csv`, shown in both apps |
-| 7. Ask the engine | Questions answered only from matching posts, behind 4 visible gates: scope, enough evidence, exact-quote citations, numbers from code | in the app |
+| 7. Ask the engine | Gemini answers a question only from the posts that match it; code checks that the question is in scope, enough posts back it, every quote is word for word, and no number comes from the AI | the dashboard's Ask the engine tab |
 
-Opportunity score = reach × link to a lost repeat × weight for jobs that went fine × controllability (adjustable in
-the app).
+Each unmet need gets a score: how often it comes up × how often it comes from customers who lost the repeat × extra
+weight when the job itself went fine × how much a product change could fix it. The dashboard's sliders change every
+part.
 
 ## Run it
 
@@ -47,21 +48,21 @@ aistudio.google.com), `SERPAPI_KEY` (Google Search and Reddit threads, serpapi.c
 comments, console.cloud.google.com). The Play Store and the App Store need no key. Gemini's free tier has daily limits,
 so `label` sends 8 posts per call at 10 calls a minute (`--batch`, `--rpm`); finished posts are cached in `data/cache/`.
 
-## Golden set workflow
+## Checking the AI by hand (golden set)
 
 1. `python run.py golden` picks 20 posts at random across sources (seed 42), before any labelling, and writes a
    labelling sheet.
 2. The labels in `data/golden_labels.csv` were drafted by Claude from the codebook, then checked and agreed by me post
    by post in a Google Sheet.
 3. `python run.py golden-rerun` labels the same 20 posts with the engine's prompt (`engine/label.py`) into
-   `data/golden_rerun.csv`. Both apps score it with the same code: cases passed, right behaviour, all checks passed,
-   and agreement and kappa per field. The n8n labels behind the counts agree on 91 of 112 answers; the engine's prompt
+   `data/golden_rerun.csv`. Both apps score it with the same code: relevance and speaker right, nothing made up,
+   every answer right, and agreement and kappa per field. The n8n labels behind the counts agree on 91 of 112 answers; the engine's prompt
    on 102 of 112.
 4. `python run.py relabel` labels all 892 posts with that prompt (`data/engine_prompt_full_run.csv`), and
    `python scripts/check_full_run.py` shows why the counts stay on the n8n labels: it fills in answers the posts don't
    give.
 
-## Deploy (Streamlit Community Cloud)
+## Putting it online
 
 At share.streamlit.io, create an app from this repo with main file `app.py` (and a second one with
 `my_home/app.py`). Under Advanced settings → Secrets, set `GEMINI_API_KEY` to turn on Ask the engine; without it the
@@ -92,5 +93,5 @@ my_home/             the My Home prototype, its model, evals and tests
 
 Public posts over-represent complaints, and customers who quietly stop booking rarely post. City, household and how
 the customer found Urban Company are seldom stated. A post's date isn't a booking date, so the engine shows where to
-look and cannot measure the 90-day repeat rate; the survey and Urban Company's own data have to confirm it. The golden
+look but can't measure the 90-day repeat rate; the survey and Urban Company's own data have to confirm it. The golden
 set is small and was not blind. 1,862 candidates are not labelled yet.

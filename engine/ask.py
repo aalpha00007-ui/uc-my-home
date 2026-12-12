@@ -8,7 +8,7 @@ Gate C  cited claims     every claim carries a quote found word-for-word in a
 Gate D  numbers in code  the model may not write numbers; counts shown next to
                          the answer are computed here from the labels
 
-If a gate fails the user gets the evidence, not an AI guess.
+When a gate fails, the matching posts are shown and the AI writes nothing.
 """
 import math
 import re

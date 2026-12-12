@@ -290,10 +290,10 @@ def golden_cases(golden: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
 
 def golden_summary(cases: pd.DataFrame) -> dict:
     """The four golden-set numbers, worked out the same way on the dashboard, its re-run page and My Home:
-    cases passed: relevant or not, and who is speaking, both right;
-    right behaviour: the AI added nothing the post doesn't say (no answer where my label is Not stated / None stated,
+    relevance and speaker right: relevant or not, and who is speaking, both right;
+    nothing made up: the AI added nothing the post doesn't say (no answer where my label is Not stated / None stated,
     and no post counted that I said doesn't count);
-    all checks passed: every answer for the post agrees; answers: (post, field) pairs that agree."""
+    every answer right: every answer for the post agrees; answers: (post, field) pairs that agree."""
     by_post = cases.groupby("record_id", sort=False)
     scope = cases[cases["field"].isin([GOLDEN_NAMES["relevant"], GOLDEN_NAMES["speaker"]])]
     wrong = cases[~cases["pass"]]

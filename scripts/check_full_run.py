@@ -25,7 +25,7 @@ records, coded, log, _, golden = A.load()
 full = pd.read_csv("data/engine_prompt_full_run.csv", dtype=str, keep_default_na=False)
 for name, labels in (("n8n labels (data/coded.csv)", coded), ("engine prompt, all 892 posts", full)):
     s = A.golden_summary(A.golden_cases(golden, A.prepare(labels, records, log.get("corrections"))))
-    print(f"{name}: cases passed {s['cases_passed']}/20, right behaviour {s['right_behaviour']}/20, "
+    print(f"{name}: relevance and speaker right {s['cases_passed']}/20, nothing made up {s['right_behaviour']}/20, "
           f"all checks {s['all_checks']}/20, answers {s['agree']}/{s['answers']}")
 text = records.set_index("record_id")["text"]
 old, new = coded.set_index("record_id"), full.set_index("record_id")

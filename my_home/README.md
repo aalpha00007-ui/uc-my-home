@@ -14,7 +14,7 @@ customers didn't know when their next AC service, deep clean or pest control was
 
 The app opens with a short *How to try it* box and three numbered steps:
 
-1. **The job just done.** Keep *a scenario from our research*, or pick *Your own home* and choose the job and city.
+1. **The job just done.** Use *an example home from the survey*, or switch to *My own home* and choose the job and city.
    In the Urban Company app both would come from the booking. The scenario is one composite customer built from the
    research, not one real person: a bathroom clean (cleaning is the most common job in the labelled posts and the
    most recent booking for 5 of 8 surveyed customers) in Delhi NCR (the most-mentioned area in the posts, 10, and in
@@ -34,7 +34,7 @@ The app opens with a short *How to try it* box and three numbered steps:
    - *Remind me* (Google Calendar, or a file for Apple and Outlook) and *Not needed* (with *Undo*) on every card;
      everything else sits in one section below.
 
-The second tab, **How it works and quality**, covers what the prototype does and why, where AI earns its place, the
+The second tab, **How it works and how it's checked**, covers what My Home does and why, what the AI does and doesn't, the
 quality checks on every answer, the golden-set results, and the status of the AI reader.
 
 ## What it never does
@@ -95,8 +95,8 @@ python eval/run_care_checks.py     # care-list checks; writes eval/report_care.j
 From the repo root, `python my_home/eval/build_golden_set.py` scores the AI on the golden set (20 research posts, labels
 drafted by Claude from the codebook and checked and agreed by me) into `eval/golden_set.csv`, one row per post.
 The quality tab shows it as **Golden set results** for the discovery engine's labelling prompt (`data/golden_rerun.csv`):
-17 of 20 cases passed (relevant or not, and who is speaking), 16 of 20 right behaviour (the AI added nothing the post
-doesn't say) and 12 of 20 all checks passed. The n8n labels behind the deck's counts score 19, 15 and 8 of 20; both are
+17 of 20 with relevance and speaker right, 16 of 20 with nothing made up (the AI added nothing the post doesn't say)
+and 12 of 20 with every answer right. The n8n labels behind the deck's counts score 19, 15 and 8 of 20; both are
 in the evidence log. The discovery dashboard shows the same result, scored by the same code (`engine/analysis.py`).
 Four posts not written in English (G01 in Hindi, G04, G08 and G12 in Hinglish) are shown translated, and say so; their
 original words are unchanged in `data/golden_labels.csv`.
@@ -115,7 +115,7 @@ I wrote the test sets myself, so treat these scores as a first check.
 ## Files
 
 ```
-app.py                  the app (Try it · How it works and quality)
+app.py                  the app (Try it · How it works and how it's checked)
 core/home.py            what the customer tells us, and city seasons
 core/care.py            the care list: rules, intervals, public sources
 core/reader.py          Describe your home: the in-app model, date rules and code gates

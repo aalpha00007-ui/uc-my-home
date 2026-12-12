@@ -41,5 +41,5 @@ def build() -> pd.DataFrame:
 if __name__ == "__main__":
     out = build()
     out.to_csv(OUT, index=False)
-    print(f"{int(out['pass'].sum())} of {len(out)} cases passed, {int(out['right_behaviour'].sum())} right behaviour, "
-          f"{int(out['all_checks'].sum())} all checks passed -> {OUT}")
+    print(f"{int(out['pass'].sum())} of {len(out)} relevance and speaker right, {int(out['right_behaviour'].sum())} nothing made up, "
+          f"{int(out['all_checks'].sum())} every answer right -> {OUT}")

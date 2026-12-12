@@ -12,7 +12,7 @@ trained inside the app reads the customer's own words; code checks every answer 
 | My Home, the MVP (live) | [uc-my-home.streamlit.app](https://uc-my-home.streamlit.app) |
 | Code, codebook, labelled data and evals | [github.com/aalpha00007-ui/uc-my-home](https://github.com/aalpha00007-ui/uc-my-home) |
 
-## Sources and volume analysed
+## Where the posts came from (sources and volume)
 
 An n8n workflow collected 5,087 public posts from ten sources, India only, looking back 365 days. After duplicates
 were removed, 4,503 were unique.
@@ -49,10 +49,10 @@ and none was labelled.
 
 **Personal data:** no author names were stored. All posts are public, and the quotes shown are customers' own words.
 
-## How the engine works
+## Pipeline and where AI is used
 
-Code does the collecting, filtering and counting; Gemini only labels single posts, and every label must pass three
-code checks before it is counted. No number on the dashboard, in My Home or in the deck was written by a model.
+The rule for every step: AI reads and labels; code counts. Gemini labels one post at a time, and a label is counted
+only after three code checks pass it. No number on the dashboard, in My Home or in the deck was written by a model.
 
 | Step | Done by | Result |
 |---|---|---|
@@ -75,7 +75,7 @@ Any count can be opened down to its posts: the dashboard's Browse posts tab list
 | Read the customer's own words (My Home) | Small text model trained inside the app (scikit-learn), no API key | Says what each short run of words is about: an appliance, the deep clean, pest control, pests, pets, kids, renting or owning, hard water, frying | Write a date (rules read dates), pass an answer the code checks reject, or fill in anything the customer can't see and change |
 | Code, write-ups and drafts | Claude, as a coding assistant | Wrote code and text with me, drafted the golden-set labels I then checked, proposed 2 InstaHelp corrections | Produce a figure: every figure comes from code |
 
-## How themes are found and opportunities are compared
+## Codebook and the opportunity score
 
 **Codebook.** Every post gets the same 16 fields, and every field takes one value from a fixed menu. The fields answer
 the eight research questions written from the brief: what customers expect after a job, how they decide a job is
@@ -115,10 +115,10 @@ memberships, pricing, and changes to what professionals earn or how they are man
 
 The four top needs come almost entirely from complaint posts (0 to 14% from bookings that went fine), and each needs a
 change the brief rules out. The need the project acts on, knowing when the next service is due, scores 1 because only
-2 posts mention it. Customers who quietly stop booking rarely post, so the survey had to supply that evidence (see correction 3 under
-"Where I rejected or corrected AI output").
+2 posts mention it. Customers who quietly stop booking rarely post, so the survey had to supply that evidence (see item 3 under
+"AI output I rejected or corrected").
 
-## Quality gates on every AI output
+## Code checks on every AI label
 
 Code checked all 892 labels in three ways before any of them was counted; 17 failed and are not in any number.
 
@@ -135,19 +135,19 @@ Code checked all 892 labels in three ways before any of them was counted; 17 fai
 The n8n labels had no retries. Through run.py, a failed output gets one retry with the reasons, and is rejected if it
 fails again.
 
-## Golden set: 20 posts labelled by hand
+## Golden set: 20 posts checked by hand
 
-The labels behind every count agreed with my hand labels on 81% of answers (91 of 112): strong on which posts count
-and who is speaking, weak on why customers come back.
+81% of answers (91 of 112) in the labels behind every count match my checked labels: they are strong on which posts
+count and who is speaking, and weak on why customers come back.
 
 Two labellers are scored against the same 20 hand-checked posts: the n8n workflow's labels, which every count rests on,
 and the engine's own labelling prompt (engine/label.py).
 
 | Golden set, 20 posts | n8n labels (behind every count) | Engine prompt (engine/label.py) |
 |---|---|---|
-| Cases passed (relevant or not, and who is speaking) | 19 | 17 |
-| Right behaviour (added nothing the post doesn't say) | 15 | 16 |
-| All checks passed | 8 | 12 |
+| Relevance and speaker right | 19 | 17 |
+| Nothing made up (added nothing the post doesn't say) | 15 | 16 |
+| Every answer right | 8 | 12 |
 | Answers that agree | 91 of 112 (81%) | 102 of 112 (91%) |
 
 **Method.** Code picked the 20 posts at random, stratified by source (seed 42), before any labelling. Relevance and
@@ -174,7 +174,7 @@ Return status agrees 75% of the time, but its kappa is near zero. Only 2 of the 
 back, and the AI marked both as "Not stated", so most of the agreement is chance. A theme counts as agreeing if the
 hand label is any of the AI's themes for that post.
 
-## Where the engine failed
+## Mistakes in the labels
 
 The n8n labels handle complaints well and satisfied customers badly, and sometimes read in a detail the post doesn't
 give.
@@ -192,7 +192,7 @@ The pattern holds across all 875 labels. "Happy, no reason to switch" and "Price
 never used, and 164 of the 203 posts where nothing went wrong have the theme "Other". The likely cause is the n8n
 workflow's prompt, which does not offer those two values.
 
-**What this means for the findings:** post volumes and who is speaking hold up, so the counts on slides 2 and 3 stand. Complaint
+**Effect on the deck:** post volumes and who is speaking hold up, so the counts on slides 2 and 3 stand. Complaint
 themes hold (poor job and no-show agree on all 4 posts I labelled that way), but reasons for coming back are
 undercounted. The split between customers who came back and those who were lost is therefore a lead, which the survey
 checked.
@@ -207,21 +207,21 @@ not 20 of 20: two posts differ on who is speaking (a job seeker and a vlog about
 instead of "Professional"), a comment about maids is counted as a customer post, and on a few answers (G17's return
 status, G20's category) the AI's reading is arguably as good as mine. The rules were written with these 20 posts in
 view, so a check on 20 fresh posts would confirm them. Run on all 892 posts, the same prompt fills in answers the
-posts don't give (correction 1 under "Where I rejected or corrected AI output"), so every count in the deck comes from the n8n labels.
+posts don't give (item 1 under "AI output I rejected or corrected"), so every count in the deck comes from the n8n labels.
 
-## Where I rejected or corrected AI output
+## AI output I rejected or corrected
 
-Three corrections, each traceable in the repo or on the dashboard.
+Each of these can be checked in the repo or on the dashboard.
 
-1. **Kept the n8n labels after the engine's prompt labelled all 892 posts.** Gemini (gemini-3.6-flash) labelled every post again with the prompt in engine/label.py, 60 posts per call on the free tier (data/engine\_prompt\_full\_run.csv). On the golden set it gets the reasons right (primary theme 11 of 12, against 4 of 12) and agrees on 100 of 112 answers, but it fills in fields the posts don't give. It marks 206 more posts as going back to Urban Company for the next job, and only 14 of those posts use any words about booking again; it gives "routine upkeep" as the trigger for 134 more posts, and only 4 of those mention a schedule (scripts/check\_full\_run.py reproduces both counts). On the golden set, "who they turn to next" falls from 11 of 12 to 7 of 12 for the same reason. Using these labels would have reversed two findings, where the next job goes and how needs arise, on answers nobody gave. **Why it matters:** a label has to rest on what the post says, so every count stays on the n8n labels, which say "Not stated" when the post doesn't say.
-2. **Rejected 17 labels.** 12 quoted words that were not in the post and 5 coded posts the AI had itself marked not relevant. All 17 are left out of every number. **Why it matters:** a quote must be the customer's own words, or the engine puts words in their mouth.
-3. **Set aside the engine's top-ranked opportunities.** The engine ranks "Upfront, fair price" (100) and "Job done right first time, easy redo or warranty" (94) highest, and "Know when the same service is due again" scores 1, from 2 posts. The "Allowed by the brief?" column applies the brief to that ranking. **Why it matters:** pricing and the management of professionals are ruled out by the brief, redos don't count towards the metric, and these needs come almost only from complaint posts. The survey shows 5 of 8 customers don't know when their next service is due, a need public posts barely mention.
+1. **Kept the n8n labels after the engine's prompt labelled all 892 posts.** Gemini (gemini-3.6-flash) labelled every post again with the prompt in engine/label.py, 60 posts per call on the free tier (data/engine\_prompt\_full\_run.csv). On the golden set it gets the reasons right (primary theme 11 of 12, against 4 of 12) and agrees on 100 of 112 answers, but it fills in fields the posts don't give. It marks 206 more posts as going back to Urban Company for the next job, and only 14 of those posts use any words about booking again; it gives "routine upkeep" as the trigger for 134 more posts, and only 4 of those mention a schedule (scripts/check\_full\_run.py reproduces both counts). On the golden set, "who they turn to next" falls from 11 of 12 to 7 of 12 for the same reason. Using these labels would have reversed two findings, where the next job goes and how needs arise, on answers nobody gave. Reason: a label has to rest on what the post says, so every count stays on the n8n labels, which say "Not stated" when the post doesn't say.
+2. **Rejected 17 labels.** 12 quoted words that were not in the post and 5 coded posts the AI had itself marked not relevant. All 17 are left out of every number. Reason: a quote must be the customer's own words, or the engine puts words in their mouth.
+3. **Set aside the engine's top-ranked opportunities.** The engine ranks "Upfront, fair price" (100) and "Job done right first time, easy redo or warranty" (94) highest, and "Know when the same service is due again" scores 1, from 2 posts. The "Allowed by the brief?" column applies the brief to that ranking. Reason: pricing and the management of professionals are ruled out by the brief, redos don't count towards the metric, and these needs come almost only from complaint posts. The survey shows 5 of 8 customers don't know when their next service is due, a need public posts barely mention.
 
 **Smaller corrections**
 
-- **Moved 2 posts to InstaHelp.** gp\_3a135116 compares ₹99 to ₹175 per-visit house help with a local maid; gp\_8fe7bc20 is a 45-minute timed cleaning booking that matches InstaHelp's hourly model (a borderline call, kept out to keep the scope strict). Both were proposed by Claude and kept after my review, and both are logged with reasons in data/corrections.csv. Why it matters: InstaHelp is excluded from the metric, and leaving these in would make "too expensive for daily help" look like a core-service problem.
-- **Mapped free-text answers onto the codebook.** The n8n run returned free text in 5 fields instead of codebook values (439 answers: 217 unmet needs, 74 expectations after the job, 72 need triggers, 51 who they turned to, 25 actions outside the app). Claude mapped them in session; the full mapping is in data/seed/freetext\_mapping.json and in the dashboard's Quality checks tab. Why it matters: free text can't be counted, and a mapping that is not logged can't be checked.
-- **Did not treat return status as proof.** The golden set shows the AI misses a stated return status, so the came-back-versus-lost split is shown as a lead in the deck, and the survey asked customers directly whether they booked again. Why it matters: a weak label can't carry a finding on its own.
+- **Moved 2 posts to InstaHelp.** gp\_3a135116 compares ₹99 to ₹175 per-visit house help with a local maid; gp\_8fe7bc20 is a 45-minute timed cleaning booking that matches InstaHelp's hourly model (a borderline call, kept out to keep the scope strict). Both were proposed by Claude and kept after my review, and both are logged with reasons in data/corrections.csv. Reason: InstaHelp is excluded from the metric, and leaving these in would make "too expensive for daily help" look like a core-service problem.
+- **Mapped free-text answers onto the codebook.** The n8n run returned free text in 5 fields instead of codebook values (439 answers: 217 unmet needs, 74 expectations after the job, 72 need triggers, 51 who they turned to, 25 actions outside the app). Claude mapped them in session; the full mapping is in data/seed/freetext\_mapping.json and in the dashboard's Quality checks tab. Reason: free text can't be counted, and a mapping that is not logged can't be checked.
+- **Did not treat return status as proof.** The golden set shows the AI misses a stated return status, so the came-back-versus-lost split is shown as a lead in the deck, and the survey asked customers directly whether they booked again. Reason: a weak label can't carry a finding on its own.
 
 ## Two biases in public posts
 
@@ -237,7 +237,7 @@ needs from bookings that went fine, so complaints cannot set the agenda alone.
 customer posts say it, and 40 of them (62%) went somewhere other than Urban Company. It cannot say why quiet customers
 drift: of the 203 posts where nothing went wrong, 190 are short store reviews and 195 name no unmet need.
 
-## What the engine found
+## Findings by research question
 
 Posts are loud about bad jobs, but the customers who came back more often had their next need show up. Counts are
 posts that state each point, from the 577 relevant posts; bases differ by question.
@@ -261,7 +261,7 @@ posts that state each point, from the 577 relevant posts; bases differ by questi
   compare.
 - **Unmet needs:** scored in the table above.
 
-## Testing the "Ask the engine" answers
+## Ask the engine: live tests
 
 Answers in the dashboard's Ask the engine tab follow the labelling rule: Gemini can only make a claim it ties to a quote from
 a matching post, and four code checks run before anything appears. If one fails, the page lists the matching posts and
@@ -294,10 +294,10 @@ I use the answers to find posts quickly. No claim in the deck comes from answer 
 **Speed.** Questions asked on screen try a Lite model first, switch model at once when one is busy, and stop after 45
 seconds to show the posts; answers come in about 20 seconds. Batch labelling tries full Flash first.
 
-## The MVP (My Home) and its quality checks
+## My Home: what it does and where its dates come from
 
 My Home is live at [uc-my-home.streamlit.app](https://uc-my-home.streamlit.app). It opens with a *How to try it* box
-and three steps: the job just done (a scenario from our research, or the customer's own home; in the real app the job
+and three steps: the job just done (an example home from the survey, or the customer's own; in the real app the job
 and city come from the booking), what's in the home (taps, or the customer's own words in English or Hinglish), and
 *Show what's due next*. With the research scenario the list is one tap away; with the customer's own home, about 4 or
 5 taps. It then shows when the job just done is next due, the three things the home needs next, each with a reason,
@@ -355,7 +355,7 @@ any of it.
 | Gates | Code | Allowed values only · a word-for-word quote from the text · a date only for a thing named next to it · two different answers for one thing cancel out, and the card asks · no date for something the customer said they don't have · the booking beats the description for the job just done |
 | Re-check shown to the customer | Code | Every reading is checked again (allowed answers, word for word, one answer per thing, no date for something not owned, the booking wins, a custom rhythm has its number) and shown under *What I read* as "Quality checks: 6 of 6 passed" |
 
-## MVP golden set: test homes labelled by hand
+## My Home: test sets labelled by hand
 
 On test homes written before the reader saw them, it read 93 of 97 everyday answers and 24 of 27 answers with
 spelling slips, and got 2 dates wrong in 34.
@@ -392,7 +392,7 @@ headless through its steps (including that a new description replaces the old an
 golden-set table it shows has one row for each of the 20 checked posts, in English), and 1 that checks those golden-set
 numbers match the discovery dashboard's.
 
-## Where the MVP failed
+## My Home: misses and fixes
 
 The blind test, three testers and my own checks found these failures. Most are fixed; the rest are known gaps.
 
@@ -420,7 +420,7 @@ not blind.
 All three said they would likely book their next service within 3 months (5, 5 and 4 out of 5). Three people is
 feedback, not proof; the next step is timed sessions with 5 to 8 first-time customers.
 
-## Existing product check
+## What customers have today
 
 What a customer already has after a job, and what each one misses.
 
