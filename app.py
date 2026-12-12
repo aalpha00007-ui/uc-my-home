@@ -95,7 +95,7 @@ def relabel_job():
 def relabel_page():
     """Hidden page (?relabel=all): label the same 892 posts again with the current instructions in engine/label.py,
     using this app's Gemini key and one model only (RELABEL_MODEL, the model the instructions were tested with on the
-    golden set). The free key allows 20 calls per model per day, so 55 posts go in each call, posts that fail a check
+    golden set). The free key allows 20 calls per model per day, so 60 posts go in each call, posts that fail a check
     are retried together after the last batch, and when the day's quota runs out the job waits for Google's reset
     (midnight Pacific) and carries on.
     It runs in the background and saves every label as it comes (/tmp), so it can resume.
@@ -166,12 +166,12 @@ def relabel_page():
         st.code("\n".join(out), language="text")
     if not running and len(done) < len(posts) and st.button("Start or resume", type="primary"):
         run_id = next(iter(done.values()))["run_id"] if done else stamp() + "_relabel"
-        size = int(st.query_params.get("batch", 55))
+        size = int(st.query_params.get("batch", 60))
         todo = posts[~posts["record_id"].isin(done)]
 
         class OneModel(L.Gemini):                       # every label from the same model, no fallback
             def __init__(self, *a, **k):
-                super().__init__(*a, **k)
+                super().__init__(*a, **{**k, "timeout": 360})   # a batch of 55-60 posts takes a few minutes
                 self._models = [model]
 
             def json(self, *a, **k):                    # each call counts against the daily quota: 2 tries at most
