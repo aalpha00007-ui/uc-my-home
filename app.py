@@ -201,7 +201,7 @@ def relabel_page():
                     return
                 if "coded" in msg:                      # a batch went through
                     failed.pop("429", None)
-                failed["in_a_row"] = failed["in_a_row"] + 1 if "failed" in msg else 0
+                failed["in_a_row"] = failed["in_a_row"] + 1 if "failed:" in msg else 0   # a call that failed
                 if failed["in_a_row"] >= 3:             # something else is wrong: stop instead of retrying for hours
                     L.STOP = True
 
@@ -221,6 +221,20 @@ def relabel_page():
     if done:
         rows = pd.DataFrame(list(done.values()))
         st.caption(f"Gate results: {rows['gate_status'].value_counts().to_dict()} · run: {rows['run_id'].iloc[0]}")
+        every = {}
+        for path in caches:
+            every.update(_load_cache(path))
+        allrows = pd.DataFrame(list(every.values()))
+        firsts = pd.concat([allrows.loc[allrows["gate_status"] == "passed_retry", "gate_fails"],
+                            allrows.get("first_fails", pd.Series(dtype=str)).dropna()])
+        why = firsts.astype(str).str.split("; ").explode().str.slice(0, 70)
+        st.caption("Why posts failed a check the first time: " +
+                   str(why[why != ""].value_counts().head(8).to_dict()))
+        rej = allrows[allrows["gate_status"] == "rejected"]
+        if len(rej):
+            st.caption("Rejected, final reason: " +
+                       str(rej["gate_fails"].astype(str).str.slice(0, 70).value_counts().head(8).to_dict()) +
+                       " · by source: " + str(rej["record_id"].str.split("_").str[0].value_counts().to_dict()))
     st.code("\n".join(job["log"][-15:]) or "no log yet", language="text")
     st.button("Refresh")
     if len(done) < len(posts):
