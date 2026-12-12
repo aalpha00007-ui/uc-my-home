@@ -1,7 +1,5 @@
 # AI Evidence Log · Urban Company repeat bookings
 
-Graduation project, Consumer Growth
-
 The discovery engine read 4,503 public posts. Gemini labelled 892 of them, 875 labels passed the code checks, and
 code, not the AI, produced every number in the deck. The labels are reliable for which posts count and who is
 speaking (95 to 100% agreement with the checked labels) and weak on why customers come back (33% on theme). So the
@@ -14,7 +12,7 @@ trained inside the app reads the customer's own words; code checks every answer 
 | My Home, the MVP (live) | [uc-my-home.streamlit.app](https://uc-my-home.streamlit.app) |
 | Code, codebook, labelled data and evals | [github.com/aalpha00007-ui/uc-my-home](https://github.com/aalpha00007-ui/uc-my-home) |
 
-## Where the posts came from
+## Sources and volume analysed
 
 An n8n workflow collected 5,087 public posts from ten sources, India only, looking back 365 days. After duplicates
 were removed, 4,503 were unique.
@@ -51,20 +49,10 @@ and none was labelled.
 
 **Personal data:** no author names were stored. All posts are public, and the quotes shown are customers' own words.
 
-## Where AI was used
+## How the engine works
 
-The rule for every step: AI reads and labels; code counts. No number on the dashboard, in My Home or in the deck was
-written by a model.
-
-| Step | Model | What the AI does | What it may not do |
-|---|---|---|---|
-| Label posts | Gemini, in the n8n workflow (the labels behind every count); the engine's own prompt (engine/label.py) is scored on the same golden set | Codes each post on 16 fields and copies a word-for-word quote | Use a value outside the codebook, paraphrase a quote, guess a city, age or household |
-| Map free-text answers from the n8n run | Claude, in session (seed data only) | Mapped 439 free-text answers in 5 fields onto the codebook | Change a label without a logged mapping (the mapping is in the repo and on the dashboard) |
-| Ask the data (dashboard) | Gemini, Lite model first | Answers a question from retrieved posts | Write numbers, make a claim without a quote found in a post, answer off-topic questions |
-| Read the customer's own words (My Home) | Small text model trained inside the app (scikit-learn), no API key | Says what each short run of words is about: an appliance, the deep clean, pest control, pests, pets, kids, renting or owning, hard water, frying | Write a date (rules read dates), pass an answer the code checks reject, or fill in anything the customer can't see and change |
-| Code, write-ups and drafts | Claude, as a coding assistant | Wrote code and text with me, drafted the golden-set labels I then checked, proposed 2 InstaHelp corrections | Produce a figure: every figure comes from code |
-
-## Pipeline, step by step
+Code does the collecting, filtering and counting; Gemini only labels single posts, and every label must pass three
+code checks before it is counted. No number on the dashboard, in My Home or in the deck was written by a model.
 
 | Step | Done by | Result |
 |---|---|---|
@@ -77,7 +65,17 @@ written by a model.
 
 Any count can be opened down to its posts: the dashboard's Browse posts tab lists each post with its labels and quote.
 
-## Codebook and the opportunity score
+**Where AI was used, and what it may not do**
+
+| Step | Model | What the AI does | What it may not do |
+|---|---|---|---|
+| Label posts | Gemini, in the n8n workflow (the labels behind every count); the engine's own prompt (engine/label.py) is scored on the same golden set | Codes each post on 16 fields and copies a word-for-word quote | Use a value outside the codebook, paraphrase a quote, guess a city, age or household |
+| Map free-text answers from the n8n run | Claude, in session (seed data only) | Mapped 439 free-text answers in 5 fields onto the codebook | Change a label without a logged mapping (the mapping is in the repo and on the dashboard) |
+| Ask the data (dashboard) | Gemini, Lite model first | Answers a question from retrieved posts | Write numbers, make a claim without a quote found in a post, answer off-topic questions |
+| Read the customer's own words (My Home) | Small text model trained inside the app (scikit-learn), no API key | Says what each short run of words is about: an appliance, the deep clean, pest control, pests, pets, kids, renting or owning, hard water, frying | Write a date (rules read dates), pass an answer the code checks reject, or fill in anything the customer can't see and change |
+| Code, write-ups and drafts | Claude, as a coding assistant | Wrote code and text with me, drafted the golden-set labels I then checked, proposed 2 InstaHelp corrections | Produce a figure: every figure comes from code |
+
+## How themes are found and opportunities are compared
 
 **Codebook.** Every post gets the same 16 fields, and every field takes one value from a fixed menu. The fields answer
 the eight research questions written from the brief: what customers expect after a job, how they decide a job is
@@ -117,10 +115,10 @@ memberships, pricing, and changes to what professionals earn or how they are man
 
 The four top needs come almost entirely from complaint posts (0 to 14% from bookings that went fine), and each needs a
 change the brief rules out. The need the project acts on, knowing when the next service is due, scores 1 because only
-2 posts mention it. Customers who quietly stop booking rarely post, so the survey had to supply that evidence (see the
-first item under "AI output I overruled").
+2 posts mention it. Customers who quietly stop booking rarely post, so the survey had to supply that evidence (see correction 3 under
+"Where I rejected or corrected AI output").
 
-## Checks on Gemini's labels
+## Quality gates on every AI output
 
 Code checked all 892 labels in three ways before any of them was counted; 17 failed and are not in any number.
 
@@ -137,7 +135,10 @@ Code checked all 892 labels in three ways before any of them was counted; 17 fai
 The n8n labels had no retries. Through run.py, a failed output gets one retry with the reasons, and is rejected if it
 fails again.
 
-## Hand check on 20 random posts
+## Golden set: 20 posts labelled by hand
+
+The labels behind every count agreed with my hand labels on 81% of answers (91 of 112): strong on which posts count
+and who is speaking, weak on why customers come back.
 
 Two labellers are scored against the same 20 hand-checked posts: the n8n workflow's labels, which every count rests on,
 and the engine's own labelling prompt (engine/label.py).
@@ -173,7 +174,7 @@ Return status agrees 75% of the time, but its kappa is near zero. Only 2 of the 
 back, and the AI marked both as "Not stated", so most of the agreement is chance. A theme counts as agreeing if the
 hand label is any of the AI's themes for that post.
 
-## Mistakes in the labels
+## Where the engine failed
 
 The n8n labels handle complaints well and satisfied customers badly, and sometimes read in a detail the post doesn't
 give.
@@ -191,12 +192,12 @@ The pattern holds across all 875 labels. "Happy, no reason to switch" and "Price
 never used, and 164 of the 203 posts where nothing went wrong have the theme "Other". The likely cause is the n8n
 workflow's prompt, which does not offer those two values.
 
-**Effect on the deck:** post volumes and who is speaking hold up, so the counts on slides 2 and 3 stand. Complaint
+**What this means for the findings:** post volumes and who is speaking hold up, so the counts on slides 2 and 3 stand. Complaint
 themes hold (poor job and no-show agree on all 4 posts I labelled that way), but reasons for coming back are
 undercounted. The split between customers who came back and those who were lost is therefore a lead, which the survey
 checked.
 
-**The engine's labelling prompt.** The instructions in engine/label.py offer every theme in the codebook and add rules
+**Fix tried: the engine's own labelling prompt.** The instructions in engine/label.py offer every theme in the codebook and add rules
 for the mistakes above: who counts as relevant, when a theme is "Happy" or "Price", category only when the post names a
 service, return status only when the post says it, and the need a bad job points to. Gemini (gemini-3.6-flash)
 labelled the 20 golden posts with them; the result is in data/golden\_rerun.csv. My Home's golden set and the
@@ -206,47 +207,29 @@ not 20 of 20: two posts differ on who is speaking (a job seeker and a vlog about
 instead of "Professional"), a comment about maids is counted as a customer post, and on a few answers (G17's return
 status, G20's category) the AI's reading is arguably as good as mine. The rules were written with these 20 posts in
 view, so a check on 20 fresh posts would confirm them. Run on all 892 posts, the same prompt fills in answers the
-posts don't give (item 7 under "AI output I overruled"), so every count in the deck comes from the n8n labels.
+posts don't give (correction 1 under "Where I rejected or corrected AI output"), so every count in the deck comes from the n8n labels.
 
-## AI output I overruled
+## Where I rejected or corrected AI output
 
-Each of these can be checked in the repo or on the dashboard.
+Three corrections, each traceable in the repo or on the dashboard.
 
-1. **Set aside the engine's top-ranked opportunities.** The engine ranks "Upfront, fair price" (100) and "Job done
-   right first time, easy redo or warranty" (94) highest, and "Know when the same service is due again" scores 1, from
-   2 posts. The "Allowed by the brief?" column applies the brief to that ranking. Reason: pricing and the management of
-   professionals are ruled out by the brief, redos don't count towards the metric, and these needs come almost only
-   from complaint posts. The survey shows 5 of 8 customers don't know when their next service is due, a need public
-   posts barely mention.
-2. **Moved 2 posts to InstaHelp.** gp\_3a135116 compares ₹99 to ₹175 per-visit house help with a local maid;
-   gp\_8fe7bc20 is a 45-minute timed cleaning booking that matches InstaHelp's hourly model (a borderline call, kept
-   out to keep the scope strict). Both were proposed by Claude and kept after my review, and both are logged with
-   reasons in data/corrections.csv. Reason: InstaHelp is excluded from the metric, and leaving these in would make
-   "too expensive for daily help" look like a core-service problem.
-3. **Rejected 17 labels.** 12 quoted words that were not in the post and 5 coded posts the AI had itself marked not
-   relevant. All 17 are left out of every number. Reason: a quote must be the customer's own words, or the engine puts
-   words in their mouth.
-4. **Mapped free-text answers onto the codebook.** The n8n run returned free text in 5 fields instead of codebook
-   values (439 answers: 217 unmet needs, 74 expectations after the job, 72 need triggers, 51 who they turned to, 25
-   actions outside the app). Claude mapped them in session; the full mapping is in data/seed/freetext\_mapping.json and
-   in the dashboard's Quality checks tab. Reason: free text can't be counted, and a mapping that is not logged can't be
-   checked.
-5. **Did not treat return status as proof.** The golden set shows the AI misses a stated return status, so the
-   came-back-versus-lost split is shown as a lead in the deck, and the survey asked customers directly whether they
-   booked again.
-6. **Checked My Home's readings by hand.** The in-app reader's blind tests and sample descriptions are checked against
-   the customer's own words; the tricky cases and known gaps are listed under "My Home: reading the customer's own
-   words".
-7. **Kept the n8n labels after the engine's prompt labelled all 892 posts.** Gemini (gemini-3.6-flash) labelled every
-   post again with the prompt in engine/label.py, 60 posts per call on the free tier (data/engine\_prompt\_full\_run.csv).
-   On the golden set it gets the reasons right (primary theme 11 of 12, against 4 of 12) and agrees on 100 of 112
-   answers, but it fills in fields the posts don't give. It marks 206 more posts as going back to Urban Company for the
-   next job, and only 14 of those posts use any words about booking again; it gives "routine upkeep" as the trigger for
-   134 more posts, and only 4 of those mention a schedule (scripts/check\_full\_run.py reproduces both counts). On the
-   golden set, "who they turn to next" falls from 11 of 12 to 7 of 12 for the same reason. Using these labels would
-   have reversed two findings, where the next job goes and how needs arise, on answers nobody gave. Reason: a label
-   has to rest on what the post says, so every count stays on the n8n labels, which say "Not stated" when the post
-   doesn't say.
+1. **Kept the n8n labels after the engine's prompt labelled all 892 posts.** Gemini (gemini-3.6-flash) labelled every post again with the prompt in engine/label.py, 60 posts per call on the free tier (data/engine\_prompt\_full\_run.csv). On the golden set it gets the reasons right (primary theme 11 of 12, against 4 of 12) and agrees on 100 of 112 answers, but it fills in fields the posts don't give. It marks 206 more posts as going back to Urban Company for the next job, and only 14 of those posts use any words about booking again; it gives "routine upkeep" as the trigger for 134 more posts, and only 4 of those mention a schedule (scripts/check\_full\_run.py reproduces both counts). On the golden set, "who they turn to next" falls from 11 of 12 to 7 of 12 for the same reason. Using these labels would have reversed two findings, where the next job goes and how needs arise, on answers nobody gave.
+
+   **Why it matters:** a label has to rest on what the post says, so every count stays on the n8n labels, which say "Not stated" when the post doesn't say.
+
+2. **Rejected 17 labels.** 12 quoted words that were not in the post and 5 coded posts the AI had itself marked not relevant. All 17 are left out of every number.
+
+   **Why it matters:** a quote must be the customer's own words, or the engine puts words in their mouth.
+
+3. **Set aside the engine's top-ranked opportunities.** The engine ranks "Upfront, fair price" (100) and "Job done right first time, easy redo or warranty" (94) highest, and "Know when the same service is due again" scores 1, from 2 posts. The "Allowed by the brief?" column applies the brief to that ranking.
+
+   **Why it matters:** pricing and the management of professionals are ruled out by the brief, redos don't count towards the metric, and these needs come almost only from complaint posts. The survey shows 5 of 8 customers don't know when their next service is due, a need public posts barely mention.
+
+**Smaller corrections**
+
+- **Moved 2 posts to InstaHelp.** gp\_3a135116 compares ₹99 to ₹175 per-visit house help with a local maid; gp\_8fe7bc20 is a 45-minute timed cleaning booking that matches InstaHelp's hourly model (a borderline call, kept out to keep the scope strict). Both were proposed by Claude and kept after my review, and both are logged with reasons in data/corrections.csv. Why it matters: InstaHelp is excluded from the metric, and leaving these in would make "too expensive for daily help" look like a core-service problem.
+- **Mapped free-text answers onto the codebook.** The n8n run returned free text in 5 fields instead of codebook values (439 answers: 217 unmet needs, 74 expectations after the job, 72 need triggers, 51 who they turned to, 25 actions outside the app). Claude mapped them in session; the full mapping is in data/seed/freetext\_mapping.json and in the dashboard's Quality checks tab. Why it matters: free text can't be counted, and a mapping that is not logged can't be checked.
+- **Did not treat return status as proof.** The golden set shows the AI misses a stated return status, so the came-back-versus-lost split is shown as a lead in the deck, and the survey asked customers directly whether they booked again. Why it matters: a weak label can't carry a finding on its own.
 
 ## Two biases in public posts
 
@@ -262,7 +245,7 @@ needs from bookings that went fine, so complaints cannot set the agenda alone.
 customer posts say it, and 40 of them (62%) went somewhere other than Urban Company. It cannot say why quiet customers
 drift: of the 203 posts where nothing went wrong, 190 are short store reviews and 195 name no unmet need.
 
-## Findings by research question
+## What the engine found
 
 Posts are loud about bad jobs, but the customers who came back more often had their next need show up. Counts are
 posts that state each point, from the 577 relevant posts; bases differ by question.
@@ -286,7 +269,7 @@ posts that state each point, from the 577 relevant posts; bases differ by questi
   compare.
 - **Unmet needs:** scored in the table above.
 
-## "Ask the data": live tests
+## Testing the "Ask the data" answers
 
 Answers in the dashboard's question box follow the labelling rule: Gemini can only make a claim it ties to a quote from
 a matching post, and four code checks run before anything appears. If one fails, the page lists the matching posts and
@@ -319,7 +302,7 @@ I use the answers to find posts quickly. No claim in the deck comes from answer 
 **Speed.** Questions asked on screen try a Lite model first, switch model at once when one is busy, and stop after 45
 seconds to show the posts; answers come in about 20 seconds. Batch labelling tries full Flash first.
 
-## My Home: what it does and where its dates come from
+## The MVP (My Home) and its quality checks
 
 My Home is live at [uc-my-home.streamlit.app](https://uc-my-home.streamlit.app). It opens with a *How to try it* box
 and three steps: the job just done (a scenario from our research, or the customer's own home; in the real app the job
@@ -370,11 +353,6 @@ any of it.
 
 **Urban Company sections** on each card were read by hand from Urban Company's public website, not scraped.
 
-**Care-list checks:** homes where the honest answer is "nothing to book" or "not sure" pass **9 of 9**
-(my\_home/eval/run\_care\_checks.py).
-
-## My Home: reading the customer's own words
-
 **How it reads** (my\_home/core/reader.py):
 
 | Step | Done by | Notes |
@@ -384,6 +362,11 @@ any of it.
 | "No", "nahi", "don't have", leather sofas, a child's age | Rules | "AC nahi hai" → no AC; "no pets or kids" → neither; "3 year old daughter" → small kids, not a date |
 | Gates | Code | Allowed values only · a word-for-word quote from the text · a date only for a thing named next to it · two different answers for one thing cancel out, and the card asks · no date for something the customer said they don't have · the booking beats the description for the job just done |
 | Re-check shown to the customer | Code | Every reading is checked again (allowed answers, word for word, one answer per thing, no date for something not owned, the booking wins, a custom rhythm has its number) and shown under *What I read* as "Quality checks: 6 of 6 passed" |
+
+## MVP golden set: test homes labelled by hand
+
+On test homes written before the reader saw them, it read 93 of 97 everyday answers and 24 of 27 answers with
+spelling slips, and got 2 dates wrong in 34.
 
 **Test sets** (written and labelled by hand, kept out of training; dates read from a fixed reference date):
 
@@ -407,29 +390,61 @@ On everyday wording a plain keyword list does as well as the model; the model ea
 wrote down. A missed answer leaves the card on *Not sure*, so it costs the customer a tap, not a wrong date. The
 current reader's scores are not blind, because the held-out sets were used to tune it.
 
-**Tricky readings**
-
-- "AC nahi hai" is read as no AC: words like "nahi" and "never" are cut from the ends of a span, so the "no" is seen.
-- "One got serviced in April, I don't remember the other": the second answer cancels the date for "the other", and
-  the card asks.
-- "last yr" and "pending since 2 years" are read as dates; "paani khaara hai" and "very hard" as hard water.
-- "We rent the flat" is read as renting: plain home words ("the flat", "our house") mean nothing on their own.
-- "Geyser pichle saal October mein service hua tha" gives the geyser two different dates, so the clash gate drops
-  both and the card stays on *Not sure* instead of guessing.
-
-**Known gaps:** "Ghar apna hai" is read correctly as owning the home, but the quote shown is only "Ghar", which doesn't
-show the customer why; a date from a purchase ("cleaned once when we bought it") isn't read; "before Diwali" (about
-six weeks back) is read as \~3 months where the test says *This month*; and in Hinglish, the quote for owning or
-renting can be narrower than the words that carry the meaning.
+**Care-list checks:** homes where the honest answer is "nothing to book" or "not sure" pass **9 of 9**
+(my\_home/eval/run\_care\_checks.py).
 
 **Unit tests:** 55 in all (my\_home/tests/): 25 on the care list, 19 on the reader (junk text never crashes, "no"
 means no, "don't remember" is never a date, every answer is allowed and quoted word for word, clashes cancel, the
 booking wins, ages aren't dates, the re-check passes on real readings and catches bad ones), 10 that run the app
-headless through its steps (including that a new description replaces the old answers, and that its golden-set table
-has one row for each of the 20 checked posts, shown in English), and 1 that checks My Home's golden-set numbers match
-the discovery dashboard's.
+headless through its steps (including that a new description replaces the old answers, and that the discovery engine's
+golden-set table it shows has one row for each of the 20 checked posts, in English), and 1 that checks those golden-set
+numbers match the discovery dashboard's.
 
-## Limits of this evidence
+## Where the MVP failed
+
+The blind test, three testers and my own checks found these failures. Most are fixed; the rest are known gaps.
+
+| Failure | Example from the blind test | Now |
+|---|---|---|
+| Missed a "no" | "AC nahi hai, cooler use karte hain" was read as owning an AC | Fixed: "nahi" is cut from the end of the span, so the "no" is seen |
+| Gave a date nobody said | "One got serviced in April, I don't remember the other" gave the AC card ~6 months, though one AC's date wasn't known | Fixed: the second answer cancels the date, and the card asks |
+| Missed dates with spelling slips | "Aircondtioner cleaned last yr", "AC servicing pending since 2 years" gave no date | Fixed: both are read |
+| Missed hard water | "Water here is very hard", "paani khaara hai" | Fixed: both are read as hard water |
+| Wrong date | "last time was before Diwali" (about six weeks back) read as ~3 months | Open: a known gap |
+| Missed a date from a purchase | "cleaned once when we bought it" | Open: a known gap |
+| Quote too narrow | "Ghar apna hai" is read as owning the home, but the quote shown is only "Ghar" | Open: a known gap |
+
+These fixes were made with the held-out sets in view, which is why the current reader's scores (95/97 and 27/27) are
+not blind.
+
+**What the three testers found** (short feedback form, after trying My Home):
+
+| Tester | What happened | What I'd change next |
+|---|---|---|
+| 1 | Tapped Remind me while trying it; only some reasons made sense; one or two items weren't needed. Wrote: "The price is bit high." | Plainer reasons. Prices stay out of scope: My Home shows none |
+| 2 | Rated getting to the list 2 of 5 for ease, but everything on it felt relevant | A simpler start |
+| 3 | Liked the next-due date, the next 3 and the calendar reminder; one or two items weren't needed | Make "Not needed" easier to see |
+
+All three said they would likely book their next service within 3 months (5, 5 and 4 out of 5). Three people is
+feedback, not proof; the next step is timed sessions with 5 to 8 first-time customers.
+
+## Existing product check
+
+What a customer already has after a job, and what each one misses.
+
+| What exists | What it does | What's missing |
+|---|---|---|
+| Urban Company's service pages | Give care intervals in each service's FAQs | Nothing after a job says what this home needs next, or when |
+| Urban Company's AC report | An energy-saving report after an AC cleaning | Covers that one job only |
+| Requesting the same professional | Urban Company already lets customers ask for the same professional | Repeats the same service; says nothing about other needs |
+| Appliance brands' reminders | Remind about that brand's own appliance | One appliance only |
+| A calendar reminder | Reminds on a date the customer sets | No reason, no source, and the customer has to know the date first |
+| A local technician's number | Quick help for a breakdown | No record of what was done or what's due |
+
+My Home joins these up: one list for the whole home after a job, each date with a reason and a public source, and the
+Urban Company section that does it.
+
+## Limitations
 
 The posts show where to look, not how often anything happens: they cannot give a repeat rate, and the survey was needed
 to test what they suggested.
