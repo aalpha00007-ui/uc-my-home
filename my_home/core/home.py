@@ -9,7 +9,7 @@ from datetime import date, timedelta
 
 # City -> climate zone. Zones only decide when the summer and winter jobs fall.
 CITIES = {
-    "Delhi NCR": "north", "Jaipur": "north", "Lucknow": "north", "Chandigarh": "north", "Jammu": "north",
+    "Delhi NCR": "north", "Jaipur": "north", "Lucknow": "north", "Chandigarh": "north",
     "Mumbai": "coast", "Chennai": "coast", "Pune": "west", "Ahmedabad": "west",
     "Bengaluru": "south", "Hyderabad": "south", "Kolkata": "east", "Other city": "other",
 }
